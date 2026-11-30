@@ -125,9 +125,10 @@
     let R_OUT = 12, R_IN = 7.4, G = G0, worldMeshes = null;
     // dik telefonda yalnızca sağdaki dış duvar görünür; bu yüzden telefonda bütün ürünler dış duvara asılır, kolon boş kalır
     let phoneLayout = null;
-    // dik telefonda kamera dış duvara yaklaşır ve bakışı duvara döner: eserler daha büyük görünür
-    // (duvar 6 m yarıçapla belirgin kavisli; kamera duvardan 2.3 m uzakta, öndeki eser neredeyse karşıdan görünür)
-    const PH = { r: 6, cam: 2.3, look: 0.1, ahead: 3.3 };   // r yarıçap; cam/look duvardan uzaklık (m); ahead ileri bakış (m)
+    // dik telefonda Shutabug'ın telefon görünümü: kamera koridorun ortasında, bakış koridor boyunca ama dış duvara
+    // yaklaşık 20° dönük — duvar sağda yakın, sola doğru kavis yaparak uzaklaşır, yan yana 3–4 eser görünür
+    // r duvar yarıçapı; cam/look duvardan uzaklık (m); ahead bakılan noktanın duvar boyunca ilerisi (m); fov dikey açı; ly bakış yüksekliği
+    const PH = { r: 12, cam: 2.3, look: 0, ahead: 7.1, fov: 62, ly: 1.5 };
     const KG = () => G / G0;                         // yürüme hızları slot cinsinden aynı kalsın
     function applyWorld() {
       R_OUT = phoneLayout ? PH.r : 12; R_IN = 7.4 * R_OUT / 12; G = 2.0 / R_OUT;
@@ -591,12 +592,15 @@
       }
       const a = n.at;
       const bob = 0.012 * Math.sin(1.4 * now / 1000);
+      if (phoneLayout && PH.r !== R_OUT) { applyWorld(); groups.forEach((g) => { g.slot = null; g.key = null; }); }
+      const fv = phoneLayout ? PH.fov : FOV_V;
+      if (camera.fov !== fv) { camera.fov = fv; camera.updateProjectionMatrix(); }
       const rc = phoneLayout ? R_OUT - PH.cam : R_CAM, rl = phoneLayout ? R_OUT - PH.look : R_CAM;
       let pos = { x: rc * Math.sin(a), y: EYE + bob, z: rc * Math.cos(a) };
       const c = a + (phoneLayout ? PH.ahead / R_OUT : LOOK) + 0.25 * ptr.x;
-      let look = { x: rl * Math.sin(c), y: 1.5 + 0.25 * ptr.y, z: rl * Math.cos(c) };
+      let look = { x: rl * Math.sin(c), y: (phoneLayout ? PH.ly : 1.5) + 0.25 * ptr.y, z: rl * Math.cos(c) };
       if (focus) {                                     // "yakından bak": eserin 2.2 m önüne geç
-        const fd = isPhone() ? 1.9 : 2.2, fy = isPhone() ? 0.05 : 0.3;   // telefonda eser kategori düğmelerinin altında kalmasın
+        const fd = isPhone() ? 2.5 : 2.2, fy = isPhone() ? 0.05 : 0.3;   // telefonda eser kategori düğmelerinin altında kalmasın
         look = { x: focus.x, y: focus.y - fy, z: focus.z };
         pos = { x: focus.x + focus.nx * fd, y: focus.y, z: focus.z + focus.nz * fd };
       }
