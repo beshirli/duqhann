@@ -312,10 +312,11 @@
       const so = Math.sin(o), co = Math.cos(o), rotOut = o + Math.PI;
       const base = (r, a) => [r * Math.sin(a), r * Math.cos(a)];
       // dış duvar: lamba, eser, etiket, zemin ışığı (yerel z = odaya doğru)
-      const [ox, oz] = base(R_OUT - 0.03, o);
+      // eser duvardan 10 cm önde: telefon grafik birimleri 3 cm farkı ayırt edemeyip duvarı eserin önüne çiziyordu
+      const [ox, oz] = base(R_OUT - 0.10, o);
       const { w, h, y } = g.outerDims;
       const nx = -so, nz = -co;                                    // odaya doğru normal
-      g.lamp.style.transform = T3(ox - nx * 0.02, 1.8, oz - nz * 0.02) + ` rotateY(${rotOut}rad)`;
+      g.lamp.style.transform = T3(ox - nx * 0.05, 1.8, oz - nz * 0.05) + ` rotateY(${rotOut}rad)`;
       g.art.style.transform = T3(ox, y, oz) + ` rotateY(${rotOut}rad)`;
       // etiket: eserin sol alt köşesinin altında (eserin yerel ekseninde sola = -w/2)
       const lx = -w / 2 + 0.25, ly = y - h / 2 - 0.1 - 0.09;
@@ -324,9 +325,9 @@
       g.pool.style.transform = T3(ox + nx * 1.1, 0.02, oz + nz * 1.1) + ` rotateY(${rotOut}rad) rotateX(90deg)`;
       // kolon
       if (g.place.inner) {
-        const e = o + 0.04, [ix, iz] = base(R_IN + 0.03, e);
+        const e = o + 0.04, [ix, iz] = base(R_IN + 0.10, e);
         const { w: iw, h: ih } = g.innerDims;
-        const [lx2, lz2] = base(R_IN + 0.004, e);                     // ışık eserin arkasında, duvar yüzeyinde
+        const [lx2, lz2] = base(R_IN + 0.05, e);                     // ışık eserin arkasında, duvar yüzeyinde
         g.ilamp.style.transform = T3(lx2, 1.8, lz2) + ` rotateY(${e}rad)`;
         g.iart.style.transform = T3(ix, Y_ART, iz) + ` rotateY(${e}rad)`;
         const irx = Math.cos(e), irz = -Math.sin(e), ilx = -iw / 2 + 0.25, ily = Y_ART - ih / 2 - 0.1 - 0.09;
