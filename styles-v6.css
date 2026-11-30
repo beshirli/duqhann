@@ -123,3 +123,27 @@ body:has(#viewListe.on) .subbar { background: color-mix(in srgb, var(--bg) 90%, 
   .detail { gap: 18px; }
   .d-media { height: min(70vh, 420px); }
 }
+
+/* Telefon (dikey): Shutabug'ın telefon sürümü gibi — sahne ekranın tamamı, menü üstte,
+   salon yazısı ortanın altında, ortalanmış iki ok, en altta ipucu */
+@media (max-width: 760px) and (orientation: portrait) {
+  body:has(#viewSergi.on) .topbar { background: color-mix(in srgb, var(--bg) 72%, transparent); }
+  body:has(#viewSergi.on) .salons { display: none; }
+  body:has(#viewSergi.on) .subbar { flex-direction: row; justify-content: flex-end; padding: 10px 14px; }
+  body:has(#viewSergi.on) .modes { align-self: auto; }
+  .view-sergi .caption {
+    display: block; left: 50%; right: auto; transform: translateX(-50%); top: 62%; bottom: auto;
+    width: max-content; max-width: calc(100% - 40px); min-width: 0; text-align: center;
+  }
+  .view-sergi .caption h1 { font-size: 28px; margin: 6px 0 8px; }
+  .view-sergi .caption .progress, .view-sergi .caption .prog-num, .view-sergi .cap-row .mono { display: none; }
+  .view-sergi .nav-arrows {
+    display: flex; left: 50%; right: auto; transform: translateX(-50%); top: 83%; bottom: auto; gap: 10px;
+  }
+  .view-sergi .nav-arrows button { width: 44px; height: 44px; background: color-mix(in srgb, var(--bg) 80%, transparent); }
+  .view-sergi > .hint {
+    display: block; left: 16px; right: 16px; bottom: 22px; max-width: none; text-align: center;
+    font-size: 11px; line-height: 1.6; letter-spacing: .12em;
+  }
+  .view-sergi .intro-overlay { display: none; }
+}
