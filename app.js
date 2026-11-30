@@ -118,14 +118,25 @@
     //   dış duvar r=12 · iç kolon r=7.4 · kamera r=9.7 (koridorun tam ortası), göz 1.55 m · duvar yüksekliği 3.6 m
     //   kamera kendi çemberinde 0.32 rad ilerideki noktaya bakar (hafif içe dönük), dikey görüş açısı 62°
     const view = $("#viewSergi"), stage = $("#stage"), world = $("#world");
-    const R_OUT = 12, EYE = 1.55, WALL_H = 3.6;
-    const R_IN = 7.4, R_CAM = 9.7;
+    const EYE = 1.55, WALL_H = 3.6, R_CAM = 9.7;
+    // halka yarıçapları: masaüstünde dış duvar 12 m, kolon 7.4 m. Dik telefonda duvar daha kavisli (yarıçap PH.r);
+    // eserler arası yine 2 m kalsın diye slot açısı G de yarıçapa göre büyür
+    const G0 = 2.0 / 12;
+    let R_OUT = 12, R_IN = 7.4, G = G0, worldMeshes = null;
     // dik telefonda yalnızca sağdaki dış duvar görünür; bu yüzden telefonda bütün ürünler dış duvara asılır, kolon boş kalır
     let phoneLayout = null;
     // dik telefonda kamera dış duvara yaklaşır ve bakışı duvara döner: eserler daha büyük görünür
-    // (kamera duvardan 1.6 m uzakta; duvarın alt çizgisi ekranın sağ alt köşesinden geçer)
-    const PH = { cam: 10.4, look: 11.9, ahead: 0.30 };
-    const G = 2.0 / 12;                              // slot açısı (rad) — dış duvarda eserler arası 2 m
+    // (duvar 6 m yarıçapla belirgin kavisli; kamera duvardan 2.3 m uzakta, öndeki eser neredeyse karşıdan görünür)
+    const PH = { r: 6, cam: 2.3, look: 0.1, ahead: 3.3 };   // r yarıçap; cam/look duvardan uzaklık (m); ahead ileri bakış (m)
+    const KG = () => G / G0;                         // yürüme hızları slot cinsinden aynı kalsın
+    function applyWorld() {
+      R_OUT = phoneLayout ? PH.r : 12; R_IN = 7.4 * R_OUT / 12; G = 2.0 / R_OUT;
+      if (!worldMeshes) return;
+      const so = R_OUT / 12, si = R_IN / 7.4;
+      for (const m of worldMeshes.out) m.scale.set(so, 1, so);
+      worldMeshes.floor.scale.set(so, so, 1);                 // zemin halkası yatırılmış: kendi x-y düzleminde ölçeklenir
+      for (const m of worldMeshes.inn) m.scale.set(si, 1, si);
+    }
     const LOOK = 0.32;                               // bakış: çemberde ne kadar ileri
     const FOV_V = 62;
     const WIN_A = -3, WIN_B = 14;                    // kamera etrafında kurulan slot penceresi
@@ -397,6 +408,7 @@
       const ibase = new THREE.Mesh(new THREE.CylinderGeometry(R_IN + 0.01, R_IN + 0.01, 0.088, 120, 1, true), inBaseMat);
       ibase.position.y = 0.044; scene.add(ibase);
       innerMats = [inMat, inBaseMat];
+      worldMeshes = { out: [outer, base], floor, inn: [inner, ibase] };
       world.innerHTML = "";
       world.style.cssText = "position:absolute;inset:0;left:0;top:0;width:100%;height:100%;transform:none";
       world.appendChild(renderer.domElement);
@@ -442,7 +454,7 @@
 
     function build() {
       if (!renderer && !setupGL()) return;
-      phoneLayout = isPhone();
+      phoneLayout = isPhone(); applyWorld();
       places = buildPlaces();
       // yeni dil: yazılı dokular yeniden çizilir
       textCache.forEach((tx) => tx.dispose()); textCache.clear();
@@ -473,7 +485,7 @@
       // telefon dik/yatay çevrilince eser dizilişi değişir; bulunulan salonda kalınır
       if (places.length && isPhone() !== phoneLayout) {
         const cat = CATEGORIES[curCol] ? CATEGORIES[curCol].id : null;
-        phoneLayout = isPhone(); places = buildPlaces();
+        phoneLayout = isPhone(); applyWorld(); places = buildPlaces();
         groups.forEach((g) => { g.slot = null; g.key = null; g.place = null; });
         if (cat) { gotoRoom(cat); walk.at = walk.target; }
       }
@@ -574,17 +586,17 @@
         n.at = intro.from + (intro.to - intro.from) * (1 - Math.pow(1 - e, 3));
         if (e >= 1 || n.moved > intro.at) { intro.phase = "done"; n.target = n.moved > intro.at ? n.at + (n.target - intro.to) : intro.to; }
       } else {
-        if (!focus && !state.pid) n.target += DRIFT * dt;
+        if (!focus && !state.pid) n.target += DRIFT * KG() * dt;
         n.at += (n.target - n.at) * Math.min(1, 2.4 * dt);
       }
       const a = n.at;
       const bob = 0.012 * Math.sin(1.4 * now / 1000);
-      const rc = phoneLayout ? PH.cam : R_CAM, rl = phoneLayout ? PH.look : R_CAM;
+      const rc = phoneLayout ? R_OUT - PH.cam : R_CAM, rl = phoneLayout ? R_OUT - PH.look : R_CAM;
       let pos = { x: rc * Math.sin(a), y: EYE + bob, z: rc * Math.cos(a) };
-      const c = a + (phoneLayout ? PH.ahead : LOOK) + 0.25 * ptr.x;
+      const c = a + (phoneLayout ? PH.ahead / R_OUT : LOOK) + 0.25 * ptr.x;
       let look = { x: rl * Math.sin(c), y: 1.5 + 0.25 * ptr.y, z: rl * Math.cos(c) };
       if (focus) {                                     // "yakından bak": eserin 2.2 m önüne geç
-        const fd = isPhone() ? 2.5 : 2.2, fy = isPhone() ? 0.05 : 0.3;   // telefonda eser kategori düğmelerinin altında kalmasın
+        const fd = isPhone() ? 1.9 : 2.2, fy = isPhone() ? 0.05 : 0.3;   // telefonda eser kategori düğmelerinin altında kalmasın
         look = { x: focus.x, y: focus.y - fy, z: focus.z };
         pos = { x: focus.x + focus.nx * fd, y: focus.y, z: focus.z + focus.nz * fd };
       }
@@ -630,7 +642,7 @@
       renderer.render(scene, camera);
       // salon başlığı: önünden geçilen salon
       const N = places.length;
-      const cur = places[mod(Math.round((a + 0.25) / G), N)];
+      const cur = places[mod(Math.round((a + 0.25 * KG()) / G), N)];
       if (cur && cur.col !== curCol) { curCol = cur.col; setCaption(CATEGORIES[cur.col]); }
       const io = $("#introOverlay");
       // karşılama yazısı: inişte belirir, 4 sn sonra ya da yürümeye başlayınca kaybolur
@@ -671,13 +683,13 @@
       const N = places.length, cur = Math.round(walk.target / G);
       let best = null;
       for (let k = cur - N; k <= cur + N; k++) { const pl = places[mod(k, N)]; if (pl.col === ci && pl.outer.kind === "plaque" && (best == null || Math.abs(k - cur) < Math.abs(best - cur))) best = k; }
-      if (best != null) { walk.target = best * G - 0.3; walk.moved = performance.now(); if (intro.phase !== "done") { intro.phase = "done"; } }
+      if (best != null) { walk.target = best * G - 0.3 * KG(); walk.moved = performance.now(); if (intro.phase !== "done") { intro.phase = "done"; } }
     }
     function stepRoom(dir) {
-      const N = places.length; let r = Math.round((walk.target + 0.3) / G); const c0 = places[mod(r, N)].col;
+      const N = places.length; let r = Math.round((walk.target + 0.3 * KG()) / G); const c0 = places[mod(r, N)].col;
       if (dir > 0) { while (places[mod(r, N)].col === c0) r++; }
       else { while (places[mod(r, N)].col === c0) r--; const c1 = places[mod(r, N)].col; while (places[mod(r - 1, N)].col === c1) r--; }
-      walk.target = r * G - 0.3; walk.moved = performance.now();
+      walk.target = r * G - 0.3 * KG(); walk.moved = performance.now();
     }
 
     // ekrandaki bir noktada hangi eser var
@@ -697,7 +709,7 @@
     view.addEventListener("wheel", (e) => {
       e.preventDefault();
       const d = e.deltaMode === 1 ? (e.deltaY + e.deltaX) * 16 : e.deltaY + e.deltaX;
-      walk.target += 9e-4 * Math.max(-120, Math.min(120, d)); walk.moved = performance.now(); loop();
+      walk.target += 9e-4 * KG() * Math.max(-120, Math.min(120, d)); walk.moved = performance.now(); loop();
     }, { passive: false });
     let drag = null, dragged = false;
     view.addEventListener("pointerdown", (e) => {
@@ -713,14 +725,14 @@
       }
       const nx = e.clientX - drag.x, ny = e.clientY - drag.y, l = Math.abs(nx) >= Math.abs(ny) ? nx : ny;
       if (Math.abs(l) > 3) { dragged = true; view.classList.add("dragging"); walk.moved = performance.now(); }
-      walk.target -= 0.0022 * l;
+      walk.target -= 0.0022 * KG() * l;
       const dtm = Math.max(1, e.timeStamp - drag.t); drag.v = 0.6 * drag.v + (l / dtm) * 0.4;
       drag.t = e.timeStamp; drag.x = e.clientX; drag.y = e.clientY;
     });
     const endDrag = (e) => {
       if (!drag || drag.id !== e.pointerId) return;
       const d = drag; drag = null; view.classList.remove("dragging");
-      if (dragged && !(e.timeStamp - d.t > 80)) { walk.target -= 220 * Math.max(-3, Math.min(3, d.v)) * 0.0022; walk.moved = performance.now(); }
+      if (dragged && !(e.timeStamp - d.t > 80)) { walk.target -= 220 * Math.max(-3, Math.min(3, d.v)) * 0.0022 * KG(); walk.moved = performance.now(); }
     };
     view.addEventListener("pointerup", endDrag);
     view.addEventListener("pointercancel", endDrag);
