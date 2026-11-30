@@ -121,8 +121,8 @@
     const R_OUT = 12, EYE = 1.55, WALL_H = 3.6;
     // koridor: masaüstünde kolon 7.4, kamera 9.7 (4.6 m genişlik); dik telefonda koridor 3.4 m'ye daralır,
     // kamera iki duvara da yaklaşır ve eserler ekranda daha büyük görünür
-    // dik telefonda koridor biraz daralır (4 m) ve eserler %25 büyük asılır
-    const CORR = { wide: { R_IN: 7.4, R_CAM: 9.7, RL: 8.85, K: 1 }, narrow: { R_IN: 8.0, R_CAM: 10.0, RL: 9.2, K: 1.25 } };
+    // dik telefonda koridor biraz daralır (4 m) ve eserler %45 büyük asılır
+    const CORR = { wide: { R_IN: 7.4, R_CAM: 9.7, RL: 8.85, K: 1 }, narrow: { R_IN: 8.0, R_CAM: 10.0, RL: 9.2, K: 1.45 } };
     let R_IN = 7.4, R_CAM = 9.7, R_LOOK = 8.85, ART_K = 1, corr = null, colMeshes = [];
     const G = 2.0 / 12;                              // slot açısı (rad) — dış duvarda eserler arası 2 m
     const LOOK = 0.32;                               // bakış: çemberde ne kadar ileri
