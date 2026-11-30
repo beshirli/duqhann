@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>duqhann — Kusursuz değil, benzersiz</title>
+  <meta name="description" content="Hindistan'dan el baskı ev tekstili ve elbiseler. Her parça tek, her parça bir eser." />
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=69" />
+  <link rel="stylesheet" href="styles-v2.css?v=69" />
+  <link rel="stylesheet" href="styles-v3.css?v=69" />
+  <link rel="stylesheet" href="styles-v4.css?v=69" />
+  <link rel="stylesheet" href="styles-v5.css?v=69" />
+  <link rel="stylesheet" href="styles-v6.css?v=69" />
+</head>
+<body>
+  <!-- Açılış: kalıp baskısı -->
+  <div class="press" id="press" aria-hidden="true">
+    <div class="press-inner">
+      <img class="press-logo" src="assets/logo-stamp-520.webp" alt="duqhann" width="260" />
+      <div class="press-sub mono">Kusursuz değil, benzersiz.</div>
+    </div>
+  </div>
+  <!-- Mürekkep dokusu: mühür baskısı gibi hafif pürüzlü kenar -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <filter id="inkRough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6"/>
+    </filter>
+  </svg>
+  <!-- Özel imleç -->
+  <div class="cursor" id="cursor" aria-hidden="true"><span id="cursorLabel"></span></div>
+
+  <!-- Üst bar -->
+  <header class="topbar">
+    <a class="brand" href="#/sergi/tumu" aria-label="duqhann ana sayfa">
+      <img class="seal" src="assets/logo-seal-160.png" alt="" width="40" height="40" />
+      <img class="wordmark" src="assets/logo-word-360.png" alt="duqhann" height="26" />
+    </a>
+    <nav class="mainnav">
+      <a href="#/sergi/tumu" data-i18n="nav.exhibit">Sergi</a>
+      <a href="#/liste/tumu" data-i18n="nav.shop">Koleksiyon</a>
+      <button type="button" id="storyBtn" data-i18n="nav.story">Hikâye</button>
+      <a href="https://www.instagram.com/duqhann/" target="_blank" rel="noopener">Instagram</a>
+    </nav>
+    <div class="tools">
+      <div class="lang" role="group" aria-label="Dil / Language">
+        <button type="button" data-lang="tr">TR</button><button type="button" data-lang="en">EN</button>
+      </div>
+      <button type="button" class="cartbtn" id="cartBtn" aria-label="Sepet">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2L5 8z M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+        <span id="cartCount">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Görünüm seçici + salonlar -->
+  <div class="subbar">
+    <div class="salons" id="salons" role="tablist"></div>
+    <div class="modes" role="group" aria-label="Görünüm">
+      <button type="button" data-mode="sergi" data-i18n="mode.sergi">Sergi</button>
+      <button type="button" data-mode="ip" data-i18n="mode.ip">İp</button>
+      <button type="button" data-mode="liste" data-i18n="mode.liste">Liste</button>
+    </div>
+  </div>
+
+  <!-- 1) SERGİ: kavisli galeri duvarı -->
+  <main id="viewSergi" class="view view-sergi" aria-label="Sergi">
+    <div class="stage" id="stage"><div class="world" id="world"></div></div>
+    <div class="intro-overlay" id="introOverlay"></div>
+    <div class="caption" id="caption">
+      <div class="eyebrow" id="capEyebrow">Şu an gezdiğiniz salon</div>
+      <h1 id="salonTitle">Tümü</h1>
+      <div class="cap-row">
+        <span class="mono" id="capPrice"></span>
+        <button type="button" class="linkish" id="enterList">Koleksiyonu listele →</button>
+      </div>
+      <div class="progress" aria-hidden="true"><i id="progBar"></i></div>
+      <div class="mono prog-num" id="progNum"></div>
+    </div>
+    <div class="nav-arrows">
+      <button type="button" id="prevBtn" aria-label="Önceki">←</button>
+      <button type="button" id="nextBtn" aria-label="Sonraki">→</button>
+    </div>
+    <div class="hint" data-i18n="sergi.hint">Kaydır ya da sürükle, salonda yürü · Yakından bakmak için esere tıkla</div>
+  </main>
+
+  <!-- 2) İP: kurumaya asılmış kumaşlar -->
+  <main id="viewIp" class="view view-ip" aria-label="İp">
+    <div class="ip-head">
+      <div class="eyebrow">← <button type="button" class="linkish" id="ipAll" data-i18n="ip.all">Tüm salonlar</button></div>
+      <h1 id="ipTitle">Tümü</h1>
+      <p id="ipLead" data-i18n="ip.lead">El baskı kumaşlar baskıdan sonra güneşte ipe asılarak kurutulur. Biz de onları size öyle gösteriyoruz.</p>
+    </div>
+    <div class="line" id="line">
+      <svg class="rope" id="rope" preserveAspectRatio="none"><path id="ropePath" /></svg>
+      <div class="sheets" id="sheets"></div>
+    </div>
+    <div class="ip-foot">
+      <div class="ip-current">
+        <div id="ipName">—</div>
+        <div class="ip-meta"><span id="ipPrice" class="mono"></span><button type="button" class="linkish" id="ipOpen">İncele →</button></div>
+      </div>
+      <div class="ip-right">
+        <div class="counter mono"><span id="ipIdx">01</span><i></i><span id="ipTotal">01</span></div>
+        <div class="hint mono" data-i18n="ip.hint">Ortadaki parçaya dokun, incele</div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 3) LİSTE -->
+  <main id="viewListe" class="view view-liste" aria-label="Liste">
+    <div class="list-head">
+      <h1 id="listTitle">Tümü</h1>
+      <label class="toggle"><input type="checkbox" id="hideSold" /> <span data-i18n="list.hideSold">Satılanları gizle</span></label>
+    </div>
+    <div class="grid" id="grid"></div>
+  </main>
+
+  <!-- Ürün detayı -->
+  <div class="overlay" id="detail" hidden>
+    <div class="detail" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+      <button type="button" class="close" data-close aria-label="Kapat">×</button>
+      <figure class="d-media"><img id="dImg" alt="" /></figure>
+      <div class="d-info">
+        <div class="mono eyebrow" id="dNo"></div>
+        <h2 id="dTitle"></h2>
+        <div class="d-price mono" id="dPrice"></div>
+        <p id="dText"></p>
+        <ul class="d-facts mono" id="dFacts"></ul>
+        <div class="d-actions">
+          <button type="button" class="btn primary" id="dAdd"></button>
+          <a class="btn ghost" id="dShopier" target="_blank" rel="noopener" data-i18n="d.shopier">Shopier'de gör</a>
+          <a class="btn ghost" id="dDm" href="https://ig.me/m/duqhann" target="_blank" rel="noopener" data-i18n="d.dm">DM ile sipariş</a>
+        </div>
+        <div class="d-nav">
+          <button type="button" class="linkish" id="dPrev">← <span data-i18n="d.prev">Önceki eser</span></button>
+          <button type="button" class="linkish" id="dNext"><span data-i18n="d.next">Sonraki eser</span> →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sepet -->
+  <aside class="drawer" id="cart" hidden aria-label="Sepet">
+    <div class="drawer-head">
+      <h2 data-i18n="cart.title">Sepetiniz</h2>
+      <button type="button" class="close" data-close-cart aria-label="Kapat">×</button>
+    </div>
+    <ul class="cart-items" id="cartItems"></ul>
+    <div class="drawer-foot">
+      <div class="row"><span data-i18n="cart.total">Toplam</span><span class="mono" id="cartTotal">0 TL</span></div>
+      <button type="button" class="btn primary wide" id="checkoutBtn" data-i18n="cart.checkout">Siparişi tamamla</button>
+      <p class="fine" id="checkoutNote" hidden></p>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
+
+  <!-- Hikâye -->
+  <div class="overlay" id="story" hidden>
+    <div class="story" role="dialog" aria-modal="true">
+      <button type="button" class="close" data-close aria-label="Kapat">×</button>
+      <div class="eyebrow mono" data-i18n="story.eyebrow">Hikâye</div>
+      <h2 data-i18n="story.title">Kusursuz değil, benzersiz.</h2>
+      <p data-i18n="story.p1">duqhann'daki her parça Hindistan'dan geliyor ve tahta kalıplarla elde basılıyor. Usta kalıbı boyaya batırır, kumaşa bastırır, bir sonrakine geçer. Desenler tekrar eder ama hiçbir zaman birebir aynı olmaz.</p>
+      <p data-i18n="story.p2">Bu yüzden mağazamızı bir sergi gibi kurduk. Salonlarda yürüyün, beğendiğiniz esere yaklaşın. Satılan parçaların yanında, galerilerdeki gibi küçük kırmızı bir nokta göreceksiniz.</p>
+      <div class="story-media" id="storyMedia"></div>
+      <p class="story-links mono"><a href="https://www.instagram.com/duqhann/" target="_blank" rel="noopener">Instagram @duqhann</a> · <a href="https://www.shopier.com/duqhann" target="_blank" rel="noopener">Shopier</a></p>
+    </div>
+  </div>
+
+  <script src="products.js?v=69"></script>
+  <script src="media.js?v=69"></script>
+  <script src="app.js?v=69"></script>
+</body>
+</html>

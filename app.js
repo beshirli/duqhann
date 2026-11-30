@@ -1,0 +1,788 @@
+/* duqhann — sergi mağaza prototipi (vanilla JS) */
+(() => {
+  "use strict";
+
+  // ---------- Dil ----------
+  const I18N = {
+    tr: {
+      "nav.exhibit": "Sergi", "nav.shop": "Koleksiyon", "nav.story": "Hikâye",
+      "mode.sergi": "Sergi", "mode.ip": "İp", "mode.liste": "Liste",
+      "sergi.walking": "Şu an gezdiğiniz salon", "sergi.enter": "Koleksiyonu listele",
+      "sergi.hint": "Kaydır ya da sürükle, salonda yürü · Yakından bakmak için esere tıkla",
+      "ip.all": "Tüm salonlar", "ip.hint": "Ortadaki parçaya dokun, incele",
+      "ip.lead": "El baskı kumaşlar baskıdan sonra güneşte ipe asılarak kurutulur. Biz de onları size öyle gösteriyoruz.",
+      "list.hideSold": "Satılanları gizle",
+      "d.shopier": "Shopier'de gör", "d.prev": "Önceki eser", "d.next": "Sonraki eser",
+      "d.add": "Sepete ekle", "d.added": "Sepette ✓", "d.sold": "Satıldı",
+      "d.text": "Tahta kalıplarla, elle basıldı. Kalıbın her inişi biraz farklı olduğundan desen ve renkte küçük farklar görürsünüz. Bu parçadan bir tane daha yok.",
+      "f.no": "Eser no", "f.salon": "Salon", "f.origin": "Menşei", "f.originV": "Hindistan", "f.tech": "Teknik", "f.techV": "El baskı / el işi", "f.state": "Durum", "f.avail": "Satışta", "f.sold": "Satıldı",
+      "cart.title": "Sepetiniz", "cart.total": "Toplam", "cart.checkout": "Siparişi tamamla", "cart.empty": "Sepetiniz henüz boş.", "cart.remove": "Çıkar",
+      "cart.note": "Bu bir tasarım prototipi; ödeme altyapısı sonraki adımda bağlanacak. Şimdilik parçaları Shopier'den satın alabilirsiniz:",
+      "story.eyebrow": "Hikâye", "story.title": "Kusursuz değil, benzersiz.",
+      "story.p1": "duqhann'daki her parça Hindistan'dan geliyor ve tahta kalıplarla elde basılıyor. Usta kalıbı boyaya batırır, kumaşa bastırır, bir sonrakine geçer. Desenler tekrar eder ama hiçbir zaman birebir aynı olmaz.",
+      "story.p2": "Bu yüzden mağazamızı bir sergi gibi kurduk. Salonlarda yürüyün, beğendiğiniz esere yaklaşın. Satılan parçaların yanında, galerilerdeki gibi küçük kırmızı bir nokta göreceksiniz.",
+      all: "Tümü", introEyebrow: "duqhann · Hindistan'dan el baskı", introTitle: "Kusursuz değil,<br><em>benzersiz.</em>", "cap.open": "Eseri incele", "tip.closer": "Yakından bak", "tip.open": "İncele", "cap.room": "Salon", "cap.enterRoom": "Koleksiyona gir", "intro.start": "Yürümeye başla", "media.film": "Film", "media.image": "Kampanya görseli", "d.dm": "DM ile sipariş", "cap.passing": "Şu an önünden geçtiğiniz eser", "cap.pieces": "eser", "ip.open": "İncele", "list.view": "İncele",
+      introText: "Hindistan'dan, tahta kalıplarla elde basılmış elbiseler ve ev tekstilleri. Her biri tek; her biri bir eser.",
+      introCount: (n, s) => `${n} eser · ${s} satıldı`,
+      outroEyebrow: "Salonun sonu", outroNext: "Sonraki salon", sold: "Satıldı",
+    },
+    en: {
+      "nav.exhibit": "Exhibition", "nav.shop": "Collection", "nav.story": "Story",
+      "mode.sergi": "Gallery", "mode.ip": "Line", "mode.liste": "List",
+      "sergi.walking": "You are walking through", "sergi.enter": "View as list",
+      "sergi.hint": "Scroll or drag to walk the room · Click a piece to look closer",
+      "ip.all": "All rooms", "ip.hint": "Tap the middle piece to view",
+      "ip.lead": "After printing, block-printed fabric is hung on lines to dry in the sun. So that is how we show it to you.",
+      "list.hideSold": "Hide sold pieces",
+      "d.shopier": "View on Shopier", "d.prev": "Previous piece", "d.next": "Next piece",
+      "d.add": "Add to cart", "d.added": "In cart ✓", "d.sold": "Sold",
+      "d.text": "Printed by hand with carved wooden blocks. Every press of the block lands a little differently, so expect small variations in pattern and colour. There is only one of this piece.",
+      "f.no": "Piece no", "f.salon": "Room", "f.origin": "Origin", "f.originV": "India", "f.tech": "Technique", "f.techV": "Hand block print / handmade", "f.state": "Status", "f.avail": "Available", "f.sold": "Sold",
+      "cart.title": "Your cart", "cart.total": "Total", "cart.checkout": "Checkout", "cart.empty": "Your cart is empty.", "cart.remove": "Remove",
+      "cart.note": "This is a design prototype; payments will be connected in the next step. For now you can buy these pieces on Shopier:",
+      "story.eyebrow": "Story", "story.title": "Not flawless, one of a kind.",
+      "story.p1": "Every piece at duqhann comes from India and is printed by hand with carved wooden blocks. The printer dips the block in dye, presses it onto the cloth, and moves on. The pattern repeats, but never exactly.",
+      "story.p2": "That is why we built our shop like an exhibition. Walk through the rooms and step closer to the pieces you like. Sold pieces get a small red dot, just like in a gallery.",
+      all: "All", introEyebrow: "duqhann · Hand block-printed in India", introTitle: "Not flawless,<br><em>one of a kind.</em>", "cap.open": "View piece", "tip.closer": "Look closer", "tip.open": "View", "cap.room": "Room", "cap.enterRoom": "Enter the collection", "intro.start": "Start walking", "media.film": "Film", "media.image": "Campaign image", "d.dm": "Order via DM", "cap.passing": "You are walking past", "cap.pieces": "pieces", "ip.open": "View", "list.view": "View",
+      introText: "Dresses and home textiles from India, printed by hand with wooden blocks. Each one is unique; each one is a work.",
+      introCount: (n, s) => `${n} pieces · ${s} sold`,
+      outroEyebrow: "End of the room", outroNext: "Next room", sold: "Sold",
+    },
+  };
+
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  };
+
+  let lang = store.get("dq.lang", (navigator.language || "tr").startsWith("tr") ? "tr" : "en");
+  const t = (k) => I18N[lang][k] ?? I18N.tr[k] ?? k;
+  const name = (p) => (lang === "tr" ? p.tr : p.en);
+  const catName = (id) => (id === "tumu" ? t("all") : CATEGORIES.find((c) => c.id === id)[lang]);
+  const fmt = (n) => n.toLocaleString("tr-TR") + " TL";
+  const $ = (s) => document.querySelector(s);
+
+  // ---------- Durum ----------
+  const state = { mode: "sergi", cat: "tumu", pid: null };
+  let cart = store.get("dq.cart", []);
+  const byId = Object.fromEntries(PRODUCTS.map((p) => [p.id, p]));
+
+  function itemsFor(cat) {
+    const list = PRODUCTS.filter((p) => cat === "tumu" || p.cat === cat);
+    return [...list.filter((p) => !p.soldOut), ...list.filter((p) => p.soldOut)];
+  }
+
+  // ---------- Router: #/mod/salon/ürün ----------
+  function parseHash() {
+    const [mode, cat, pid] = location.hash.replace(/^#\/?/, "").split("/");
+    state.mode = ["sergi", "ip", "liste"].includes(mode) ? mode : "sergi";
+    state.cat = cat && (cat === "tumu" || CATEGORIES.some((c) => c.id === cat)) ? cat : "tumu";
+    state.pid = pid && byId[pid] ? pid : null;
+  }
+  function go(patch, replace) {
+    const s = { ...state, ...patch };
+    const h = `#/${s.mode}/${s.cat}${s.pid ? "/" + s.pid : ""}`;
+    if (replace) history.replaceState(null, "", h); else location.hash = h;
+    if (replace) render();
+  }
+
+  let lastView = "";
+  function render() {
+    parseHash();
+    const viewKey = state.mode + "/" + state.cat;
+    document.querySelectorAll(".view").forEach((v) => v.classList.remove("on"));
+    ({ sergi: $("#viewSergi"), ip: $("#viewIp"), liste: $("#viewListe") })[state.mode].classList.add("on");
+    document.querySelectorAll(".modes button").forEach((b) => b.classList.toggle("on", b.dataset.mode === state.mode));
+    renderSalons();
+    if (viewKey !== lastView) {
+      lastView = viewKey;
+      if (state.mode === "sergi") Gallery.build(itemsFor(state.cat));
+      if (state.mode === "ip") Line.build(itemsFor(state.cat));
+      if (state.mode === "liste") renderList();
+    }
+    if (state.pid) openDetail(state.pid); else closeDetail(true);
+  }
+
+  function renderSalons() {
+    const el = $("#salons");
+    const all = [{ id: "tumu", n: PRODUCTS.length }, ...CATEGORIES.map((c) => ({ id: c.id, n: PRODUCTS.filter((p) => p.cat === c.id).length }))];
+    el.innerHTML = all.map((c) => `<button type="button" data-cat="${c.id}" class="${c.id === state.cat ? "on" : ""}">${catName(c.id)}<sup>${c.n}</sup></button>`).join("");
+  }
+  $("#salons").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) go({ cat: b.dataset.cat, pid: null }); });
+  document.querySelector(".modes").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) go({ mode: b.dataset.mode, pid: null }); });
+
+  // ---------- 1) SERGİ: kavisli galeri ----------
+  const Gallery = (() => {
+    // ROTUNDA — yuvarlak sergi koridoru.
+    // Ölçüler metre cinsinden, ekranda S piksel/metre ile çizilir:
+    //   dış duvar r=12 · iç kolon r=7.4 · kamera r=9.7 (koridorun tam ortası), göz 1.55 m · duvar yüksekliği 3.6 m
+    //   kamera kendi çemberinde 0.32 rad ilerideki noktaya bakar (hafif içe dönük), dikey görüş açısı 62°
+    //   her 2.5/12 rad'da bir dış duvar slotu; her iki slotta bir kolon eseri
+    const view = $("#viewSergi"), stage = $("#stage"), world = $("#world");
+    const S = 250;                                   // piksel / metre
+    const R_OUT = 12, R_IN = 7.4, R_CAM = 9.7, EYE = 1.55, WALL_H = 3.6;
+    const G = 2.0 / 12;                              // slot açısı (rad) — dış duvarda eserler arası 2 m
+    const LOOK = 0.32;                               // bakış: çemberde ne kadar ileri
+    const FOV_V = 62;
+    const WIN_A = -3, WIN_B = 14;                    // kamera etrafında çizilen slot penceresi
+    const H_OUT = 1.45, H_IN = 1.305, Y_ART = 1.6;   // eser yükseklikleri ve merkez yüksekliği
+    const FOG_NEAR = 8, FOG_FAR = 24;
+    const DRIFT = 0.03 * 0.25;                       // dururken ilerleme (rad/sn)
+
+    let ring, P = 700, places = [], groups = [], segs = [], bound = [], built = "";
+    let walk = { at: -0.62, target: -0.62, moved: 0 };   // açılış, halkanın başındaki logo duvarının önünde biter
+    let intro = { phase: "wait", at: 0, from: 0, to: 0 };
+    let ptr = { x: 0, y: 0 }, focus = null, raf = 0, lastT = 0;
+    let camPos = null, camLook = null;
+    const px = (m) => (m * S).toFixed(1);
+
+    // ---- yer listesi: her salon bir başlık panosuyla başlar; dış duvarda eserler, kolonda her iki slotta bir eser.
+    // Kolon eserleri bütün halka boyunca eşit aralıklı olsun diye: kolon sayımı halka boyunca tektir, bir salonun
+    // son eseri kolon sırasına denk gelirse dış duvara video konur, gerekirse halkanın başına bir logo duvarı eklenir
+    // ve kalan videoların yeri, aralıkları bozmayacak biçimde aranır (ürün sayısı değişse de kendiliğinden uyar).
+    function layoutPlaces(pre, withLogo) {
+      const media = (typeof MEDIA !== "undefined" ? MEDIA : []).slice();
+      const out = [];
+      const colSlot = () => out.length % 2 === 0;
+      CATEGORIES.forEach((c, ci) => {
+        const pool = itemsFor(c.id).slice();
+        if (!pool.length) return;
+        let slot = 0;
+        out.push({ col: ci, outer: { kind: "plaque", cat: c }, inner: colSlot() ? pool.shift() || null : null });
+        slot++;
+        while (pool.length) {
+          let outer, inner = null;
+          if ((pre[c.id] || []).includes(slot) && media.length) outer = { kind: "media", m: media.shift() };
+          else if (colSlot() && pool.length === 1 && media.length) { outer = { kind: "media", m: media.shift() }; inner = pool.shift(); }
+          else outer = { kind: "print", p: pool.shift() };
+          if (inner == null) inner = colSlot() && pool.length ? pool.shift() : null;
+          out.push({ col: ci, outer, inner });
+          slot++;
+        }
+      });
+      if (withLogo) out.push({ col: out.length ? out[0].col : 0, outer: { kind: "logo" }, inner: null });
+      return { out, left: media.length };
+    }
+    function scorePlaces({ out, left }) {
+      const idx = out.map((p, k) => (p.inner ? k : -1)).filter((k) => k >= 0);
+      if (idx.length < 2) return { even: true, left, rooms: 0 };
+      let even = (out.length - idx[idx.length - 1] + idx[0]) === 2;      // halkanın başa döndüğü yer
+      for (let k = 1; k < idx.length && even; k++) even = idx[k] - idx[k - 1] === 2;
+      const rooms = new Set(out.filter((p) => p.outer.kind === "media").map((p) => p.col)).size;
+      return { even, left, rooms };
+    }
+    function buildPlaces() {
+      let best = null, bestKey = -1;
+      const consider = (pre, logo) => {
+        const r = layoutPlaces(pre, logo), s = scorePlaces(r);
+        // öncelik: tüm aralıklar eşit · bütün videolar yerleşmiş · videolar farklı salonlarda · logo duvarı gereksizse yok
+        const key = (s.even ? 1e6 : 0) + (s.left === 0 ? 1e4 : -s.left * 100) + s.rooms * 10 + (logo ? 0 : 1);
+        if (key > bestKey) { bestKey = key; best = r.out; }
+      };
+      consider({}, false); consider({}, true);
+      const ids = CATEGORIES.map((c) => c.id);
+      for (const logo of [false, true])
+        for (let i = 0; i < ids.length; i++) for (let s1 = 2; s1 <= 9; s1++) {
+          consider({ [ids[i]]: [s1] }, logo);
+          for (let j = i + 1; j < ids.length; j++) for (let s2 = 2; s2 <= 9; s2++) consider({ [ids[i]]: [s1], [ids[j]]: [s2] }, logo);
+        }
+      return best;
+    }
+    const mod = (n, m) => ((n % m) + m) % m;
+    const catById = (id) => CATEGORIES.find((c) => c.id === id) || CATEGORIES[0];
+
+
+    // ---- sahne
+    function el(cls, html) { const d = document.createElement("div"); d.className = "rt " + cls; if (html) d.innerHTML = html; ring.appendChild(d); return d; }
+
+    function build() {
+      world.innerHTML = "";
+      ring = document.createElement("div");
+      ring.className = "ring";
+      world.appendChild(ring);
+      places = buildPlaces();
+      segs = []; groups = [];
+      // duvarlar: tam silindirler (dış 160, kolon 120 parça)
+      const mk = (n, r, inner) => {
+        const w = 2 * Math.PI * r / n + 0.02;
+        for (let k = 0; k < n; k++) {
+          const a = (k / n) * Math.PI * 2;
+          const d = el("rt-wall " + (inner ? "rt-wall-in" : "rt-wall-out"));
+          d.style.width = px(w) + "px"; d.style.height = px(WALL_H) + "px";
+          d.style.marginLeft = px(-w / 2) + "px"; d.style.marginTop = px(-WALL_H / 2) + "px";
+          d.style.transform = `translate3d(${px(r * Math.sin(a))}px, ${px(EYE - WALL_H / 2)}px, ${px(r * Math.cos(a))}px) rotateY(${inner ? a : a + Math.PI}rad)`;
+          segs.push({ d, a, r, inner, vis: null });
+        }
+      };
+      mk(160, R_OUT, false);
+      mk(120, R_IN, true);
+      // 15 slot grubu — kamera ilerledikçe içerikleri ve konumları yeniden atanır
+      for (let k = WIN_A; k <= WIN_B; k++) {
+        const g = {
+          lamp: el("rt-lamp"), pool: el("rt-pool"), art: el("rt-art"), label: el("rt-label"),
+          ilamp: el("rt-lamp rt-lamp-in"), iart: el("rt-art rt-art-in"), ilabel: el("rt-label rt-label-in"),
+          slot: null,
+        };
+        groups.push(g);
+      }
+      const sold = PRODUCTS.filter((p) => p.soldOut).length;
+      $("#introOverlay").innerHTML = `<div class="eyebrow">${t("introEyebrow")}</div><h2>${t("introTitle")}</h2><p>${t("introText")}</p><div class="count">${t("introCount")(PRODUCTS.length, sold)}</div>`;
+      built = lang; lastY0 = null;
+      bound = [];
+      fit();
+      loop();
+    }
+
+    // sahne, üstteki kategori düğmelerinin altından başlar; böylece görüntünün ortası düğmelerin altında kalmaz
+    function fit() {
+      const sb = document.querySelector(".subbar");
+      const top = sb ? Math.round(sb.getBoundingClientRect().bottom) : 0;
+      stage.style.top = top + "px";
+      const h = Math.max(200, innerHeight - top);
+      P = (h / 2) / Math.tan((FOV_V / 2) * Math.PI / 180);
+      stage.style.perspective = P.toFixed(1) + "px";
+      stage.style.transform = "";
+    }
+
+    // eser boyutu (metre) — ürün fotoğrafları 3:4
+    const ratioOf = (o) => o.kind === "media" ? ({ dikey: 9 / 16, portre: 4 / 5, kare: 1, yatay: 16 / 9 })[o.m.orient || "dikey"] : 3 / 4;
+
+    function fillOuter(g, place) {
+      const o = place.outer;
+      let w, h, y = Y_ART, html = "", lab = "";
+      if (o.kind === "plaque") {
+        w = 1.15; h = 1.44; y = 1.55;
+        const n = itemsFor(o.cat.id).length;
+        g.art.style.setProperty("--cat", o.cat.color); g.art.style.setProperty("--cat-ink", o.cat.ink);
+        html = `<div class="rt-plaque"><img src="assets/logo-seal-160.png" alt=""/><div class="rt-plq-k">${t("cap.room")}</div><div class="rt-plq-t">${o.cat[lang]}</div><div class="rt-plq-n">${n} ${t("cap.pieces")}</div><button type="button" class="rt-plq-go" data-room="${o.cat.id}">${t("cap.enterRoom")} →</button></div>`;
+      } else if (o.kind === "logo") {
+        // halkanın başı: duvara basılmış gibi mühür logosu ve slogan (çerçevesiz, etiketsiz)
+        w = 1.15; h = 1.55; y = 1.62;
+        html = `<img src="assets/logo-stamp-520.webp" alt="duqhann" draggable="false"/><div class="rt-logo-s">${t("introTitle").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()}</div>`;
+      } else if (o.kind === "media") {
+        const r = ratioOf(o); h = H_OUT; w = h * r;
+        const title = (o.m.title && (o.m.title[lang] || o.m.title.tr)) || "duqhann";
+        html = o.m.type === "video"
+          ? `<video src="${o.m.src}" muted loop playsinline preload="metadata" autoplay></video>`
+          : `<img src="${o.m.src}" alt="${title}" draggable="false"/>`;
+        lab = `<b>${title}</b>${o.m.type === "video" ? t("media.film") : t("media.image")} · duqhann`;
+      } else {
+        const p = o.p, r = ratioOf(o); h = H_OUT; w = h * r;
+        html = `<img src="${p.img}" alt="${name(p)}" draggable="false"/>${p.soldOut ? '<span class="sold-dot"></span>' : ""}`;
+        lab = `<b>${name(p)}</b>No. ${p.no} · ${p.soldOut ? t("sold") : fmt(p.price)}`;
+      }
+      g.art.className = "rt rt-art" + (o.kind === "plaque" ? " is-plaque" : "") + (o.kind === "media" ? " is-media" : "") + (o.kind === "logo" ? " is-logo" : "");
+      g.art.dataset.id = o.kind === "print" ? o.p.id : "";
+      g.art.innerHTML = html;
+      g.art.style.width = px(w) + "px"; g.art.style.height = px(h) + "px";
+      g.art.style.marginLeft = px(-w / 2) + "px"; g.art.style.marginTop = px(-h / 2) + "px";
+      g.label.innerHTML = lab; g.label.style.display = lab ? "" : "none";
+      g.outerDims = { w, h, y };
+    }
+    function fillInner(g, place) {
+      const p = place.inner;
+      g.iart.style.display = g.ilamp.style.display = g.ilabel.style.display = p ? "" : "none";
+      if (!p) return;
+      const r = 3 / 4, h = Math.min(H_IN, (2.5 / 12 * 14.8 - 0.7) / r), w = h * r;
+      g.iart.className = "rt rt-art rt-art-in";
+      g.iart.dataset.id = p.id;
+      g.iart.innerHTML = `<img src="${p.img}" alt="${name(p)}" draggable="false"/>${p.soldOut ? '<span class="sold-dot"></span>' : ""}`;
+      g.iart.style.width = px(w) + "px"; g.iart.style.height = px(h) + "px";
+      g.iart.style.marginLeft = px(-w / 2) + "px"; g.iart.style.marginTop = px(-h / 2) + "px";
+      g.ilabel.innerHTML = `<b>${name(p)}</b>No. ${p.no} · ${p.soldOut ? t("sold") : fmt(p.price)}`;
+      g.innerDims = { w, h };
+    }
+
+    // dünya noktası (metre, y yukarı) → CSS translate3d (piksel, y aşağı; göz hizası 0)
+    const T3 = (x, y, z) => `translate3d(${px(x)}px, ${px(EYE - y)}px, ${px(z)}px)`;
+
+    function placeGroup(g, slotIdx) {
+      const N = places.length, place = places[mod(slotIdx, N)], o = slotIdx * G;
+      if (g.slot !== slotIdx) {
+        if (!g.place || g.place !== place) { fillOuter(g, place); fillInner(g, place); g.place = place; }
+        g.slot = slotIdx;
+      }
+      const so = Math.sin(o), co = Math.cos(o), rotOut = o + Math.PI;
+      const base = (r, a) => [r * Math.sin(a), r * Math.cos(a)];
+      // dış duvar: lamba, eser, etiket, zemin ışığı (yerel z = odaya doğru)
+      const [ox, oz] = base(R_OUT - 0.03, o);
+      const { w, h, y } = g.outerDims;
+      const nx = -so, nz = -co;                                    // odaya doğru normal
+      g.lamp.style.transform = T3(ox - nx * 0.02, 1.8, oz - nz * 0.02) + ` rotateY(${rotOut}rad)`;
+      g.art.style.transform = T3(ox, y, oz) + ` rotateY(${rotOut}rad)`;
+      // etiket: eserin sol alt köşesinin altında (eserin yerel ekseninde sola = -w/2)
+      const lx = -w / 2 + 0.25, ly = y - h / 2 - 0.1 - 0.09;
+      const rx = Math.cos(rotOut), rz = -Math.sin(rotOut);         // yerel x ekseni dünyada
+      g.label.style.transform = T3(ox + rx * lx, ly, oz + rz * lx) + ` rotateY(${rotOut}rad)`;
+      g.pool.style.transform = T3(ox + nx * 1.1, 0.02, oz + nz * 1.1) + ` rotateY(${rotOut}rad) rotateX(90deg)`;
+      // kolon
+      if (g.place.inner) {
+        const e = o + 0.04, [ix, iz] = base(R_IN + 0.03, e);
+        const { w: iw, h: ih } = g.innerDims;
+        const [lx2, lz2] = base(R_IN + 0.004, e);                     // ışık eserin arkasında, duvar yüzeyinde
+        g.ilamp.style.transform = T3(lx2, 1.8, lz2) + ` rotateY(${e}rad)`;
+        g.iart.style.transform = T3(ix, Y_ART, iz) + ` rotateY(${e}rad)`;
+        const irx = Math.cos(e), irz = -Math.sin(e), ilx = -iw / 2 + 0.25, ily = Y_ART - ih / 2 - 0.1 - 0.09;
+        g.ilabel.style.transform = T3(ix + irx * ilx, ily, iz + irz * ilx) + ` rotateY(${e}rad)`;
+      }
+      g.wx = ox; g.wz = oz; g.ix = g.place.inner ? R_IN * Math.sin(o + 0.04) : null; g.iz = g.place.inner ? R_IN * Math.cos(o + 0.04) : null;
+    }
+
+    const smooth = (a, b, x) => { const t2 = Math.max(0, Math.min(1, (x - a) / (b - a))); return t2 * t2 * (3 - 2 * t2); };
+    const lerp3 = (a, b, t2) => ({ x: a.x + (b.x - a.x) * t2, y: a.y + (b.y - a.y) * t2, z: a.z + (b.z - a.z) * t2 });
+
+    function frame(now) {
+      raf = 0;
+      if (!view.classList.contains("on") || !ring) return;
+      now = now || performance.now();
+      const dt = lastT ? Math.min(1 / 30, (now - lastT) / 1000) : 1 / 60; lastT = now;
+      const n = walk;
+      if (focus && n.moved > focus.at) focus = null;
+      // açılış: önce kısa bir bekleme, sonra 5 sn'de halkanın ortasından koridora süzülerek çıkış
+      if (intro.phase === "wait") {
+        if (!intro.at) { intro.at = now; intro.to = n.target; intro.from = intro.to - 5; }
+        n.at = intro.from;
+        if (now - intro.at > (document.querySelector("#press:not(.gone)") ? 1900 : 400)) { intro.phase = "run"; intro.at = now; }
+        if (n.moved > intro.at) { intro.phase = "done"; }
+      } else if (intro.phase === "run") {
+        const e = Math.min(1, (now - intro.at) / 5000);
+        n.at = intro.from + (intro.to - intro.from) * (1 - Math.pow(1 - e, 3));
+        if (e >= 1 || n.moved > intro.at) { intro.phase = "done"; n.target = n.moved > intro.at ? n.at + (n.target - intro.to) : intro.to; }
+      } else {
+        if (!focus && !state.pid) n.target += DRIFT * dt;
+        n.at += (n.target - n.at) * Math.min(1, 2.4 * dt);
+      }
+      const a = n.at;
+      const bob = 0.012 * Math.sin(1.4 * now / 1000);
+      let pos = { x: R_CAM * Math.sin(a), y: EYE + bob, z: R_CAM * Math.cos(a) };
+      const c = a + LOOK + 0.25 * ptr.x;
+      let look = { x: R_CAM * Math.sin(c), y: 1.5 + 0.25 * ptr.y, z: R_CAM * Math.cos(c) };
+      if (focus) {                                     // "yakından bak": eserin 2.2 m önüne geç
+        look = { x: focus.x, y: focus.y - 0.3, z: focus.z };
+        pos = { x: focus.x + focus.nx * 2.2, y: focus.y, z: focus.z + focus.nz * 2.2 };
+      }
+      if (intro.phase !== "done") {
+        const k = R_CAM / Math.sqrt(10), off = Math.atan(3);
+        const sp = { x: Math.sin(a - off) * k, y: EYE, z: Math.cos(a - off) * k };
+        const sl = { x: Math.sin(c - off) * k, y: look.y, z: Math.cos(c - off) * k };
+        if (intro.phase === "wait" || !camPos) { camPos = sp; camLook = sl; }
+        else { const e = Math.min(1, (now - intro.at) / 5000), f = Math.min(1, dt * (1 + 1.8 * e * e)); camPos = lerp3(camPos, pos, f); camLook = lerp3(camLook, look, f); }
+      } else {
+        if (!camPos) { camPos = pos; camLook = look; }
+        const f = Math.min(1, dt * (focus ? 2.2 : 2.8) * 1.0);
+        camPos = lerp3(camPos, pos, focus ? Math.min(1, dt * 3) : Math.min(1, dt * 20));
+        camLook = lerp3(camLook, look, focus ? Math.min(1, dt * 3) : Math.min(1, dt * 20));
+      }
+      // kamera dönüşümü
+      const dx = camLook.x - camPos.x, dy = camLook.y - camPos.y, dz = camLook.z - camPos.z;
+      const yaw = Math.atan2(-dx, -dz), pitch = Math.atan2(dy, Math.hypot(dx, dz));
+      ring.style.transform = `translateZ(${P.toFixed(1)}px) rotateX(${pitch.toFixed(4)}rad) rotateY(${(-yaw).toFixed(4)}rad) translate3d(${px(-camPos.x)}px, ${px(camPos.y - EYE)}px, ${px(-camPos.z)}px)`;
+      // kolon: kamera kolonun içindeyken (açılış) görünmez, dışarı çıktıkça belirir
+      const camR = Math.hypot(camPos.x, camPos.z);
+      ring.style.setProperty("--inner", smooth(R_IN + 0.2, R_IN + 1.8, camR).toFixed(3));
+      // slot penceresi
+      const y0 = Math.floor(a / G);
+      groups.forEach((g, i) => placeGroup(g, y0 + WIN_A + i));
+      // görünürlük ve sis
+      const cy = Math.cos(yaw), sy = Math.sin(yaw);
+      const camSpace = (x, z) => { const X = x - camPos.x, Z = z - camPos.z; return { x: X * cy - Z * sy, z: X * sy + Z * cy }; };
+      const tanH = Math.tan(Math.atan(Math.tan((FOV_V / 2) * Math.PI / 180) * stage.clientWidth / Math.max(1, stage.clientHeight)) + 0.35);
+      for (const s of segs) {
+        const p2 = camSpace(s.r * Math.sin(s.a), s.r * Math.cos(s.a));
+        const vis = p2.z < 0.6 && Math.abs(p2.x) < -p2.z * tanH + 1.2;
+        if (vis !== s.vis) { s.d.style.display = vis ? "" : "none"; s.vis = vis; }
+        if (vis) s.d.style.setProperty("--haze", fog(Math.hypot(p2.x, p2.z)));
+      }
+      for (const g of groups) {
+        const d1 = Math.hypot(g.wx - camPos.x, g.wz - camPos.z).toFixed(2);
+        const hz = fog(+d1);
+        g.art.style.setProperty("--haze", hz); g.label.style.setProperty("--haze", hz);
+        if (g.ix != null) { const hz2 = fog(Math.hypot(g.ix - camPos.x, g.iz - camPos.z)); g.iart.style.setProperty("--haze", hz2); g.ilabel.style.setProperty("--haze", hz2); }
+      }
+      // salon başlığı: önünden geçilen salon
+      const N = places.length;
+      const cur = places[mod(Math.round((a + 0.25) / G), N)];
+      if (cur && cur.col !== curCol) { curCol = cur.col; setCaption(CATEGORIES[cur.col]); }
+      const io = $("#introOverlay");
+      // karşılama yazısı: inişte belirir, 4 sn sonra ya da yürümeye başlayınca kaybolur
+      if (intro.phase === "done" && landAt == null) landAt = now;
+      if (io) {
+        let f2 = 0;
+        if (landAt != null) { const tt = now - landAt; f2 = Math.min(1, tt / 600) * Math.max(0, Math.min(1, 1 - (tt - 4000) / 900)); if (walk.moved > landAt) f2 = Math.min(f2, Math.max(0, 1 - (now - walk.moved) / 400)); }
+        if (ioDone) f2 = 0; else if (landAt != null && now - landAt > 700 && f2 < 0.02) ioDone = true;
+        io.style.opacity = f2.toFixed(3); io.style.visibility = f2 < 0.02 ? "hidden" : "";
+      }
+      loop();
+    }
+    let curCol = -1, landAt = null, ioDone = false, lastY0 = null;
+    const fog = (d) => Math.max(0, Math.min(0.92, (d - FOG_NEAR) / (FOG_FAR - FOG_NEAR))).toFixed(3);
+    function loop() { if (!raf) raf = requestAnimationFrame(frame); }
+
+    function setCaption(cat) {
+      const cap = $("#caption");
+      cap.classList.add("swap");
+      setTimeout(() => {
+        $("#capEyebrow").textContent = t("sergi.walking");
+        $("#salonTitle").textContent = cat[lang];
+        $("#progBar").style.width = "100%";
+        $("#capPrice").textContent = "";
+        $("#enterList").textContent = t("cap.enterRoom") + " →";
+        $("#enterList").onclick = () => go({ mode: "liste", cat: cat.id });
+        $("#progNum").textContent = `${itemsFor(cat.id).length} ${t("cap.pieces")}`;
+        cap.classList.remove("swap");
+      }, 160);
+      // üstteki salon çipini de işaretle (adres değişmeden)
+      document.querySelectorAll("#salons button").forEach((b) => b.classList.toggle("on", b.dataset.cat === cat.id));
+    }
+
+    // bir salona yürü: o salonun panosunun biraz gerisine
+    function gotoRoom(id) {
+      if (!places.length) return;
+      if (id === "tumu") return;
+      const ci = CATEGORIES.findIndex((c) => c.id === id);
+      const N = places.length, cur = Math.round(walk.target / G);
+      let best = null;
+      for (let k = cur - N; k <= cur + N; k++) { const pl = places[mod(k, N)]; if (pl.col === ci && pl.outer.kind === "plaque" && (best == null || Math.abs(k - cur) < Math.abs(best - cur))) best = k; }
+      if (best != null) { walk.target = best * G - 0.3; walk.moved = performance.now(); if (intro.phase !== "done") { intro.phase = "done"; } }
+    }
+    function stepRoom(dir) {
+      const N = places.length; let r = Math.round((walk.target + 0.3) / G); const c0 = places[mod(r, N)].col;
+      if (dir > 0) { while (places[mod(r, N)].col === c0) r++; }
+      else { while (places[mod(r, N)].col === c0) r--; const c1 = places[mod(r, N)].col; while (places[mod(r - 1, N)].col === c1) r--; }
+      walk.target = r * G - 0.3; walk.moved = performance.now();
+    }
+
+    // ---- etkileşim (orijinaldeki oranlarla)
+    view.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const d = e.deltaMode === 1 ? (e.deltaY + e.deltaX) * 16 : e.deltaY + e.deltaX;
+      walk.target += 9e-4 * Math.max(-120, Math.min(120, d)); walk.moved = performance.now(); loop();
+    }, { passive: false });
+    let drag = null, dragged = false;
+    view.addEventListener("pointerdown", (e) => {
+      if (e.target.closest("button, a")) return;
+      drag = { id: e.pointerId, t: e.timeStamp, v: 0, x: e.clientX, y: e.clientY }; dragged = false;
+    });
+    view.addEventListener("pointermove", (e) => {
+      const r = view.getBoundingClientRect();
+      ptr.x = ((e.clientX - r.left) / r.width) * 2 - 1; ptr.y = -(((e.clientY - r.top) / r.height) * 2 - 1);
+      if (!drag || drag.id !== e.pointerId) return;
+      const nx = e.clientX - drag.x, ny = e.clientY - drag.y, l = Math.abs(nx) >= Math.abs(ny) ? nx : ny;
+      if (Math.abs(l) > 3) { dragged = true; view.classList.add("dragging"); walk.moved = performance.now(); }
+      walk.target -= 0.0022 * l;
+      const dtm = Math.max(1, e.timeStamp - drag.t); drag.v = 0.6 * drag.v + (l / dtm) * 0.4;
+      drag.t = e.timeStamp; drag.x = e.clientX; drag.y = e.clientY;
+    });
+    view.addEventListener("pointerup", (e) => {
+      if (!drag || drag.id !== e.pointerId) return;
+      const d = drag; drag = null; view.classList.remove("dragging");
+      if (dragged && !(e.timeStamp - d.t > 80)) { walk.target -= 220 * Math.max(-3, Math.min(3, d.v)) * 0.0022; walk.moved = performance.now(); }
+    });
+    view.addEventListener("pointerleave", () => { ptr.x = 0; ptr.y = 0; });
+    view.addEventListener("click", (e) => {
+      if (dragged) return;
+      const room = e.target.closest("[data-room]");
+      if (room) return go({ mode: "liste", cat: room.dataset.room });
+      const art = e.target.closest(".rt-art");
+      if (!art) { focus = null; return; }
+      // ilk tıklama: yakından bak · ikinci tıklama: aç
+      if (focus && focus.el === art) { if (art.dataset.id) go({ pid: art.dataset.id }); return; }
+      const g = groups.find((x) => x.art === art || x.iart === art);
+      if (!g) return;
+      const inner = g.iart === art, o = g.slot * G + (inner ? 0.04 : 0);
+      const r = inner ? R_IN : R_OUT, nx = inner ? Math.sin(o) : -Math.sin(o), nz = inner ? Math.cos(o) : -Math.cos(o);
+      focus = { el: art, x: r * Math.sin(o), y: Y_ART, z: r * Math.cos(o), nx, nz, at: performance.now() };
+      walk.moved = 0;
+      walk.target = walk.at;                       // yürüyüşü durdur: duvar bölümü yerinde kalsın
+    });
+    addEventListener("keydown", (e) => {
+      if (!view.classList.contains("on") || state.pid) return;
+      if (e.key === "Escape") focus = null;
+      if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === "ArrowUp") { walk.target += 2 * G; walk.moved = performance.now(); }
+      if (e.key === "ArrowLeft") { walk.target -= 2 * G; walk.moved = performance.now(); }
+    });
+    $("#prevBtn").onclick = () => stepRoom(-1);
+    $("#nextBtn").onclick = () => stepRoom(1);
+    addEventListener("resize", () => { fit(); loop(); });
+
+    return {
+      build: () => { if (built !== lang || !ring) build(); fit(); gotoRoom(state.cat); loop(); },
+      loop,
+      isCentered: (id) => !!(focus && focus.el && focus.el.dataset.id === id),
+      refresh: loop,
+    };
+  })();
+
+  // ---------- 2) İP: kurutma ipi ----------
+  const Line = (() => {
+    const view = $("#viewIp"), line = $("#line"), sheetsEl = $("#sheets"), rope = $("#rope"), path = $("#ropePath");
+    let list = [], els = [], s = 0, target = 0, raf = 0, sw = 220, gap = 280, snapT = 0;
+
+    function build(items) {
+      list = items;
+      $("#ipTitle").textContent = catName(state.cat);
+      sheetsEl.innerHTML = list.map((p, i) => `<div class="sheet ${p.soldOut ? "sold" : ""}" data-i="${i}"><span class="pin l"></span><span class="pin r"></span><div class="cloth" style="animation-delay:${(-i * 0.7) % 5}s"><img data-src="${p.img}" alt="${name(p)}" draggable="false"/></div></div>`).join("");
+      els = [...sheetsEl.children];
+      $("#ipTotal").textContent = String(list.length).padStart(2, "0");
+      s = target = 0;
+      layout(); loop();
+    }
+
+    function layout() {
+      const w = line.clientWidth, h = line.clientHeight;
+      sw = Math.round(Math.max(130, Math.min(w * 0.2, h * 0.62, 300)));
+      gap = sw + Math.max(36, sw * 0.28);
+      view.style.setProperty("--sw", sw + "px");
+      rope.setAttribute("viewBox", `0 0 ${w} ${h}`);
+      const sag = Math.min(70, w * 0.05);
+      path.setAttribute("d", `M -60 18 Q ${w / 2} ${18 + sag * 2} ${w + 60} 18`);
+      line._sag = sag; line._w = w;
+    }
+
+    const ropeY = (x) => { const w = line._w, tt = (x + 60) / (w + 120); return 18 + line._sag * 4 * tt * (1 - tt); };
+    const ropeSlope = (x) => { const w = line._w; return (line._sag * 4 * (1 - 2 * ((x + 60) / (w + 120)))) / (w + 120); };
+
+    function frame() {
+      raf = 0;
+      if (!view.classList.contains("on")) return;
+      const d = target - s; s = Math.abs(d) < 0.3 ? target : s + d * 0.14;
+      const w = line._w, cx = w / 2;
+      let ci = Math.round(s / gap);
+      els.forEach((el, i) => {
+        const x = cx + i * gap - s;
+        if (x < -sw * 1.2 || x > w + sw * 1.2) { el.style.visibility = "hidden"; return; }
+        el.style.visibility = "";
+        const dist = Math.min(1, Math.abs(x - cx) / (gap * 1.6));
+        const sc = 1.12 - dist * 0.28;
+        const ang = Math.atan(ropeSlope(x)) * (180 / Math.PI);
+        el.style.transform = `translate(${x - sw / 2}px, ${ropeY(x) - 2}px) rotate(${ang}deg) scale(${sc})`;
+        el.style.zIndex = 100 - Math.round(dist * 50);
+        el.style.opacity = (1 - dist * 0.35).toFixed(2);
+        el.classList.toggle("center", dist < 0.15);
+        const img = el.querySelector("img"); if (!img.src) img.src = img.dataset.src;
+      });
+      ci = Math.max(0, Math.min(list.length - 1, ci));
+      const p = list[ci];
+      if (p) {
+        $("#ipName").textContent = name(p);
+        $("#ipPrice").innerHTML = p.soldOut ? `<span class="dot"></span>${t("sold")}` : fmt(p.price);
+        $("#ipIdx").textContent = String(ci + 1).padStart(2, "0");
+        $("#ipOpen").onclick = () => go({ pid: p.id });
+        $("#ipOpen").textContent = t("ip.open") + " →";
+      }
+      if (s !== target) loop();
+    }
+    function loop() { if (!raf) raf = requestAnimationFrame(frame); }
+    const clampS = (v) => Math.max(0, Math.min((list.length - 1) * gap, v));
+    const snap = () => { target = clampS(Math.round(target / gap) * gap); loop(); };
+
+    view.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      target = clampS(target + (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * 0.9);
+      clearTimeout(snapT); snapT = setTimeout(snap, 160); loop();
+    }, { passive: false });
+    let down = null, moved = 0, lastX = 0;
+    view.addEventListener("pointerdown", (e) => {
+      if (e.target.closest("button, a")) return;
+      down = lastX = e.clientX; moved = 0; view.setPointerCapture(e.pointerId);
+    });
+    view.addEventListener("pointermove", (e) => {
+      if (down == null) return;
+      const dx = e.clientX - lastX; lastX = e.clientX; moved += Math.abs(dx);
+      if (moved > 4) view.classList.add("dragging");
+      target = clampS(target - dx * 1.3); s = target; loop();
+    });
+    view.addEventListener("pointerup", (e) => {
+      if (down == null) return; down = null; view.classList.remove("dragging");
+      if (moved <= 4) {
+        const hit = document.elementFromPoint(e.clientX, e.clientY);
+        const sh = hit && hit.closest(".sheet");
+        if (sh) {
+          const i = +sh.dataset.i;
+          if (Math.round(s / gap) === i) go({ pid: list[i].id });
+          else { target = i * gap; loop(); }
+        }
+        return;
+      }
+      snap();
+    });
+    addEventListener("keydown", (e) => {
+      if (!view.classList.contains("on") || state.pid) return;
+      if (e.key === "ArrowRight") { target = clampS(Math.round(target / gap + 1) * gap); loop(); }
+      if (e.key === "ArrowLeft") { target = clampS(Math.round(target / gap - 1) * gap); loop(); }
+    });
+    $("#ipAll").onclick = () => go({ cat: "tumu" });
+    addEventListener("resize", () => { if (list.length) { const i = Math.round(s / gap); layout(); s = target = i * gap; loop(); } });
+    return { build, loop };
+  })();
+
+  // ---------- 3) LİSTE ----------
+  let hideSold = store.get("dq.hideSold", false);
+  $("#hideSold").checked = hideSold;
+  $("#hideSold").onchange = (e) => { hideSold = e.target.checked; store.set("dq.hideSold", hideSold); renderList(); };
+  function renderList() {
+    $("#listTitle").innerHTML = `${catName(state.cat)}<span class="count">${itemsFor(state.cat).length} ${t("cap.pieces")}</span>`;
+    const list = itemsFor(state.cat).filter((p) => !(hideSold && p.soldOut));
+    $("#grid").innerHTML = list.map((p) => `
+      <article class="card ${p.soldOut ? "sold" : ""}" data-id="${p.id}">
+        <div class="ph" data-label="No. ${p.no} — ${t("list.view")} →"><img src="${p.img}" alt="${name(p)}" loading="lazy" />${p.soldOut ? `<span class="sold-tag"><span class="dot"></span>${t("sold")}</span>` : ""}</div>
+        <div class="meta"><span>${name(p)}</span><span class="mono">${p.soldOut ? "—" : fmt(p.price)}</span></div>
+        <div class="no">No. ${p.no}</div>
+      </article>`).join("");
+  }
+  $("#grid").addEventListener("click", (e) => { const c = e.target.closest(".card"); if (c) go({ pid: c.dataset.id }); });
+
+  // ---------- Detay ----------
+  function openDetail(id) {
+    const p = byId[id];
+    const ov = $("#detail");
+    $("#dImg").src = p.img; // önce orta boy, sonra büyük
+    const big = new Image(); big.onload = () => { if (state.pid === id) $("#dImg").src = p.imgL; }; big.src = p.imgL;
+    $("#dImg").alt = name(p);
+    $("#dNo").textContent = `No. ${p.no} · ${CATEGORIES.find((c) => c.id === p.cat)[lang]}`;
+    $("#dTitle").textContent = name(p);
+    $("#dPrice").innerHTML = p.soldOut ? `<span class="dot"></span>${t("sold")}` : fmt(p.price);
+    $("#dText").textContent = t("d.text");
+    $("#dFacts").innerHTML = [
+      [t("f.no"), p.no], [t("f.salon"), CATEGORIES.find((c) => c.id === p.cat)[lang]],
+      [t("f.origin"), t("f.originV")], [t("f.tech"), t("f.techV")], [t("f.state"), p.soldOut ? t("f.sold") : t("f.avail")],
+    ].map(([a, b]) => `<li><span>${a}</span><span>${b}</span></li>`).join("");
+    const add = $("#dAdd");
+    const inCart = cart.includes(id);
+    add.disabled = p.soldOut;
+    add.textContent = p.soldOut ? t("d.sold") : inCart ? t("d.added") : t("d.add");
+    add.onclick = () => { if (!cart.includes(id)) { cart.push(id); saveCart(); bumpCart(); } add.textContent = t("d.added"); openCart(); };
+    $("#dShopier").href = p.shopier;
+    const list = itemsFor(state.cat), i = list.findIndex((x) => x.id === id);
+    $("#dPrev").onclick = () => go({ pid: list[(i - 1 + list.length) % list.length].id }, true);
+    $("#dNext").onclick = () => go({ pid: list[(i + 1) % list.length].id }, true);
+    $(".d-media").classList.remove("zoom");
+    ov.hidden = false;
+  }
+  function closeDetail(silent) {
+    $("#detail").hidden = true;
+    if (!silent && state.pid) go({ pid: null });
+  }
+  $(".d-media").addEventListener("click", (e) => {
+    const m = e.currentTarget; m.classList.toggle("zoom");
+    const r = m.getBoundingClientRect();
+    m.querySelector("img").style.transformOrigin = `${((e.clientX - r.left) / r.width) * 100}% ${((e.clientY - r.top) / r.height) * 100}%`;
+  });
+  $(".d-media").addEventListener("mousemove", (e) => {
+    const m = e.currentTarget; if (!m.classList.contains("zoom")) return;
+    const r = m.getBoundingClientRect();
+    m.querySelector("img").style.transformOrigin = `${((e.clientX - r.left) / r.width) * 100}% ${((e.clientY - r.top) / r.height) * 100}%`;
+  });
+  document.querySelectorAll(".overlay").forEach((ov) => ov.addEventListener("click", (e) => {
+    if (e.target === ov || e.target.closest("[data-close]")) { if (ov.id === "detail") closeDetail(); else ov.hidden = true; }
+  }));
+  addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (!$("#cart").hidden) return closeCart();
+    if (!$("#story").hidden) return ($("#story").hidden = true);
+    if (state.pid) closeDetail();
+  });
+
+  // ---------- Sepet ----------
+  function saveCart() { store.set("dq.cart", cart); renderCart(); }
+  function bumpCart() { const b = $("#cartBtn"); b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump"); }
+  function renderCart() {
+    cart = cart.filter((id) => byId[id] && !byId[id].soldOut);
+    $("#cartCount").textContent = cart.length;
+    const ul = $("#cartItems");
+    ul.innerHTML = cart.length
+      ? cart.map((id) => { const p = byId[id]; return `<li><img src="${p.img}" alt=""/><div>${name(p)}<br><button type="button" class="rm" data-rm="${id}">${t("cart.remove")}</button></div><span class="mono">${fmt(p.price)}</span></li>`; }).join("")
+      : `<li class="empty">${t("cart.empty")}</li>`;
+    $("#cartTotal").textContent = fmt(cart.reduce((a, id) => a + byId[id].price, 0));
+    $("#checkoutBtn").disabled = !cart.length;
+    $("#checkoutNote").hidden = true;
+  }
+  function openCart() { renderCart(); $("#cart").hidden = false; $("#scrim").hidden = false; }
+  function closeCart() { $("#cart").hidden = true; $("#scrim").hidden = true; }
+  $("#cartBtn").onclick = openCart;
+  $("#scrim").onclick = closeCart;
+  document.querySelector("[data-close-cart]").onclick = closeCart;
+  $("#cartItems").addEventListener("click", (e) => { const b = e.target.closest("[data-rm]"); if (b) { cart = cart.filter((x) => x !== b.dataset.rm); saveCart(); if (state.pid) openDetail(state.pid); } });
+  $("#checkoutBtn").onclick = () => {
+    const n = $("#checkoutNote");
+    n.innerHTML = t("cart.note") + cart.map((id) => `<a href="${byId[id].shopier}" target="_blank" rel="noopener">→ ${name(byId[id])}</a>`).join("");
+    n.hidden = false;
+  };
+
+  // Hikâye video şeridi: tekerlek ve sürükleme ile yana kaydırma (çubuk gizli)
+  (() => {
+    const strip = $("#storyMedia");
+    strip.addEventListener("wheel", (e) => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      const max = strip.scrollWidth - strip.clientWidth;
+      if (max <= 0) return;
+      const next = Math.max(0, Math.min(max, strip.scrollLeft + e.deltaY));
+      if (next !== strip.scrollLeft) { e.preventDefault(); strip.scrollLeft = next; }
+    }, { passive: false });
+    let x0 = null, s0 = 0;
+    strip.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse") return; x0 = e.clientX; s0 = strip.scrollLeft; strip.setPointerCapture(e.pointerId); });
+    strip.addEventListener("pointermove", (e) => { if (x0 == null) return; strip.classList.add("dragging"); strip.scrollLeft = s0 - (e.clientX - x0); });
+    const end = () => { x0 = null; strip.classList.remove("dragging"); };
+    strip.addEventListener("pointerup", end); strip.addEventListener("pointercancel", end);
+  })();
+
+  // ---------- Hikâye / dil ----------
+  $("#storyBtn").onclick = () => {
+    const box = $("#storyMedia");
+    const list = typeof MEDIA !== "undefined" ? MEDIA : [];
+    box.hidden = !list.length;
+    if (list.length && !box.childElementCount) {
+      box.innerHTML = list.map((m) => m.type === "video"
+        ? `<video src="${m.src}" ${m.poster ? `poster="${m.poster}"` : ""} muted loop playsinline autoplay class="${m.orient || "dikey"}"></video>`
+        : `<img src="${m.src}" alt="" loading="lazy" class="${m.orient || "dikey"}"/>`).join("");
+    }
+    $("#story").hidden = false;
+  };
+  function applyLang() {
+    document.documentElement.lang = lang;
+    document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll("[data-lang]").forEach((b) => b.classList.toggle("on", b.dataset.lang === lang));
+    document.title = lang === "tr" ? "duqhann — Kusursuz değil, benzersiz" : "duqhann — Not flawless, one of a kind";
+    lastView = ""; render(); renderCart();
+  }
+  document.querySelectorAll("[data-lang]").forEach((b) => b.onclick = () => { lang = b.dataset.lang; store.set("dq.lang", lang); applyLang(); });
+
+  // ---------- İmleç etiketi: normal imleç + yalnızca ürün üstünde küçük bir etiket ----------
+  const Cursor = (() => {
+    const el = $("#cursor"), label = $("#cursorLabel");
+    if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return null;
+    document.body.classList.add("cursor-tip");
+    const hide = () => el.classList.remove("on");
+    addEventListener("pointermove", (e) => {
+      if (state.pid || e.buttons) return hide();
+      const hit = document.elementFromPoint(e.clientX, e.clientY);
+      const art = hit && hit.closest(".view-sergi .rt-art[data-id], .view-ip .sheet");
+      if (!art || !art.closest(".view.on") || (art.classList.contains("rt-art") && !art.dataset.id)) return hide();
+      let txt;
+      if (art.classList.contains("rt-art")) txt = Gallery.isCentered(art.dataset.id) ? t("tip.open") : t("tip.closer");
+      else txt = art.classList.contains("center") ? t("tip.open") : t("tip.closer");
+      label.textContent = txt;
+      el.style.transform = `translate(${e.clientX + 16}px, ${e.clientY + 20}px)`;
+      el.classList.add("on");
+    });
+    addEventListener("pointerdown", hide);
+    document.addEventListener("mouseleave", hide);
+    addEventListener("wheel", hide, { passive: true });
+    return el;
+  })();
+
+  // ---------- Açılış: kalıp baskısı (oturum başına bir kez) ----------
+  (() => {
+    const pr = $("#press");
+    let seen = false;
+    try { seen = sessionStorage.getItem("dq.press") === "1"; sessionStorage.setItem("dq.press", "1"); } catch {}
+    if (seen || matchMedia("(prefers-reduced-motion: reduce)").matches) { pr.classList.add("gone"); return; }
+    setTimeout(() => pr.classList.add("lift"), 1700);
+    setTimeout(() => pr.classList.add("gone"), 2700);
+    pr.addEventListener("click", () => pr.classList.add("lift"));
+  })();
+
+  addEventListener("hashchange", render);
+  if (!location.hash) history.replaceState(null, "", "#/sergi/tumu");
+  applyLang();
+})();

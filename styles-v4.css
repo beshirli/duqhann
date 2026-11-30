@@ -1,0 +1,140 @@
+/* =========================================================
+   v4 — Logo (mühür) ve Instagram kreatifleri
+   ========================================================= */
+
+/* Üst bar: mühür + el yazısı logo */
+.brand { gap: 8px; }
+.brand .seal { width: 40px; height: 40px; object-fit: contain; }
+.brand .wordmark { height: 26px; width: auto; display: block; margin-top: 3px; }
+@media (max-width: 760px) {
+  .brand .seal { width: 34px; height: 34px; }
+  .brand .wordmark { height: 22px; }
+}
+
+/* Açılış: logonun kâğıda basılması */
+.press-logo {
+  width: min(260px, 58vw); height: auto; display: block; margin: 0 auto;
+  animation: stamp 1.05s cubic-bezier(.3, 1.4, .5, 1) both;
+}
+.press-sub { font-size: 12px; margin-top: 18px; animation: ink .8s .75s both; }
+
+/* Sergi: video / görsel yerleştirmesi */
+.media { top: -330px; width: 480px; margin-left: -240px; height: 760px; }
+.media.yatay { top: -230px; width: 640px; margin-left: -320px; }
+.media.kare { top: -280px; width: 520px; margin-left: -260px; }
+.screen {
+  position: absolute; left: 50%; top: 0; transform: translateX(-50%);
+  background: #1d1915; border: 6px solid #2b2520; overflow: hidden;
+  box-shadow: 0 30px 40px -18px rgba(30, 22, 12, .6), 0 0 0 1px rgba(0,0,0,.2);
+}
+.screen.dikey { width: 300px; height: 533px; }
+.screen.yatay { width: 600px; height: 338px; }
+.screen.kare  { width: 440px; height: 440px; }
+.screen.portre { width: 380px; height: 475px; }
+.media.portre { top: -300px; }
+.media.portre .media-label { top: 498px; }
+.screen video, .screen img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.media-label { left: 50%; transform: translateX(-50%); text-align: left; }
+.media.dikey .media-label { top: 556px; }
+.media.yatay .media-label { top: 362px; }
+.media.kare .media-label { top: 464px; }
+.media-label a { color: var(--madder); text-decoration: none; }
+
+/* Hikâye: kreatif şeridi */
+.story-media { display: flex; gap: 12px; overflow-x: auto; margin-top: 24px; padding-bottom: 6px; scrollbar-width: thin; }
+.story-media video, .story-media img { flex: none; height: 300px; background: #1d1915; object-fit: cover; }
+.story-media .dikey { width: 169px; }
+.story-media .kare { width: 300px; }
+.story-media .portre { width: 240px; }
+.story-media .yatay { width: 533px; }
+.story { max-height: calc(100vh - 40px); overflow-y: auto; overflow-x: hidden; }
+.story-media { max-width: 100%; }
+
+/* Kaydırma çubukları: genelde ince ve sitenin renginde, açılır pencerelerde gizli */
+* { scrollbar-width: thin; scrollbar-color: rgba(30, 42, 68, .28) transparent; }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb { background: rgba(30, 42, 68, .22); border-radius: 99px; border: 2px solid transparent; background-clip: padding-box; }
+*::-webkit-scrollbar-thumb:hover { background-color: rgba(30, 42, 68, .4); }
+.story, .story-media, .detail, .cart-items, .salons {
+  scrollbar-width: none; -ms-overflow-style: none;
+}
+.story::-webkit-scrollbar, .story-media::-webkit-scrollbar, .detail::-webkit-scrollbar,
+.cart-items::-webkit-scrollbar, .salons::-webkit-scrollbar { display: none; }
+/* video şeridi: sağa kaydırılabildiğini kenardaki solma belli etsin */
+.story-media { -webkit-mask: linear-gradient(90deg, #000 88%, transparent); mask: linear-gradient(90deg, #000 88%, transparent); cursor: grab; }
+.story-media.dragging { cursor: grabbing; }
+
+/* Liste: kaydırırken üst şerit içeriğin üstünde temiz dursun */
+body:has(#viewListe.on) .subbar {
+  background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+
+
+/* Sergi girişi: ekranın önünde duran karşılama yazısı */
+.intro-overlay {
+  position: absolute; z-index: 5; left: clamp(20px, 6vw, 96px); top: calc(var(--top) + 120px);
+  max-width: 470px; padding: 28px 30px 26px; pointer-events: auto;
+  background: color-mix(in srgb, #f6f1e8 82%, transparent); backdrop-filter: blur(8px);
+  border: 1px solid var(--line); box-shadow: 0 20px 50px -30px rgba(40, 30, 15, .5);
+  transition: opacity .15s linear;
+}
+.intro-overlay .eyebrow { font-size: 11px; }
+.intro-overlay h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(44px, 5.4vw, 72px); line-height: .95; margin: 12px 0 16px; }
+.intro-overlay h2 em { font-style: italic; color: var(--madder); }
+.intro-overlay p { font-size: 15px; line-height: 1.65; color: var(--ink-soft); margin: 0 0 12px; }
+.intro-overlay .count { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; color: var(--ink-soft); }
+.io-start {
+  margin-top: 18px; font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase;
+  border: 1px solid var(--ink); border-radius: 99px; padding: 10px 18px;
+}
+.io-start:hover { background: var(--ink); color: var(--bg); }
+@media (max-width: 760px) {
+  .intro-overlay { left: 16px; right: 16px; top: calc(var(--top) + 110px); max-width: none; padding: 20px 20px 18px; }
+  .intro-overlay p { font-size: 14px; }
+}
+
+/* Koridor sonu: kapak duvar — köşe gölgeleri, logo, ad ve kayan oklar */
+.endcap {
+  background: linear-gradient(to bottom, #eee7da 0%, #f2ece1 45%, #e4dac8 100%);
+  box-shadow: inset 90px 0 90px -60px rgba(60, 42, 20, .22), inset -90px 0 90px -60px rgba(60, 42, 20, .22);
+}
+.endcap .outro2 { top: 330px; display: flex; flex-direction: column; align-items: center; }
+.cap-logo { width: 210px; height: auto; display: block; opacity: .92; }
+.cap-line { width: 1px; height: 34px; background: rgba(30, 42, 68, .3); margin: 20px 0 18px; }
+.outro2 .eyebrow { font-size: 15px; letter-spacing: .2em; }
+.outro2 .cap-next {
+  display: flex; align-items: center; gap: 26px; margin-top: 12px; padding: 6px 2px;
+  border: 0; border-radius: 0; background: none; cursor: pointer;
+  text-transform: none; letter-spacing: 0; font-family: var(--serif);
+}
+/* mühür gibi: koyu sepya mürekkep, kenarları hafif pürüzlü, hareketsiz */
+.cap-name { font-family: var(--serif); font-size: 58px; line-height: 1; color: #2e2620; filter: url(#inkRough); }
+.seal-arrow { width: 72px; height: 72px; display: block; filter: url(#inkRough); }
+.seal-arrow circle { fill: none; stroke: #2e2620; }
+.seal-arrow circle:first-child { stroke-width: 2.6; }
+.seal-arrow circle:nth-child(2) { stroke-width: 1.1; }
+.seal-arrow path { fill: none; stroke: #2e2620; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.outro2 .eyebrow { color: #6b5a48; }
+.cap-line { background: rgba(46, 38, 32, .3); }
+.outro2 .cap-next:hover .cap-name, .outro2 .cap-next:hover .seal-arrow { opacity: .7; }
+.outro2 .cap-next:focus-visible { outline: 1px solid #2e2620; outline-offset: 8px; }
+
+
+/* Sergi: çerçevesiz — ürün fotoğrafı duvara doğrudan asılı bir baskı gibi */
+.art2 {
+  border: 0; padding: 0; background: #e7dfd1;
+  box-shadow: 0 22px 34px -16px rgba(40, 30, 15, .38), 0 2px 5px rgba(0, 0, 0, .12);
+}
+.art2 img { box-shadow: none; }
+.art2 .sold-dot { right: -20px; bottom: 2px; }
+.label2 { top: 446px; }
+
+/* Sol kolon: daha küçük eserler */
+.piece.small .art2 { width: 250px; height: 332px; left: 55px; top: 40px; }
+.piece.small .label2 { top: 388px; left: 55px; width: 190px; }
+.media.small .screen.dikey { width: 230px; height: 409px; top: 40px; }
+.media.small .screen.portre { width: 290px; height: 362px; top: 40px; }
+.media.small.dikey .media-label { top: 466px; }
+.media.small.portre .media-label { top: 420px; }

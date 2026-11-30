@@ -1,0 +1,103 @@
+/* =========================================================
+   v6 — Kraft ve mürdüm paleti; salon rengi yalnızca salon panolarında
+   Kraft ana renk (mühür logosunun kâğıdı), mürdüm marka moru,
+   salon renkleri el baskısının doğal boyalarından.
+   ========================================================= */
+:root {
+  --bg: #F3EADB;          /* kâğıt — sayfa zemini */
+  --kraft: #C9A97C;       /* kraft — ana renk */
+  --kraft-soft: #E8DAC3;
+  --brand: #5C2B52;       /* mürdüm — marka moru */
+  --brand-hover: #4A2142;
+  --brand-tint: #EFE3EC;
+  --ink: #2E2620;         /* mürekkep */
+  --ink-soft: #6B5A48;
+  --line: rgba(46, 38, 32, .15);
+  --card: #FAF4EA;
+  --madder: #A6485C;      /* satıldı noktası */
+}
+body { background: var(--bg); color: var(--ink); }
+
+/* üst bar ve çubuklar */
+.topbar { background: color-mix(in srgb, var(--bg) 86%, transparent); border-bottom-color: var(--line); }
+.salons button { background: color-mix(in srgb, var(--bg) 75%, transparent); border-color: #d6c4a6; color: var(--ink-soft); }
+.salons button.on { background: var(--brand); border-color: var(--brand); color: #f6ecf3; }
+.modes { border-color: var(--brand); background: var(--bg); }
+.modes button { color: var(--ink-soft); }
+.modes button.on { background: var(--brand); color: #f6ecf3; }
+.lang { border-color: #d6c4a6; }
+.lang button.on { background: var(--brand); color: #f6ecf3; }
+.cartbtn { color: var(--ink); }
+body:has(#viewListe.on) .subbar { background: color-mix(in srgb, var(--bg) 90%, transparent); }
+
+/* düğmeler ve bağlantılar */
+.btn { border-color: var(--brand); color: var(--brand); }
+.btn.primary { background: var(--brand); color: #f6ecf3; }
+.btn.primary:hover { background: var(--brand-hover); }
+.btn.ghost:hover { background: var(--brand-tint); }
+.linkish { color: var(--brand); }
+.nav-arrows button { border-color: var(--brand); color: var(--brand); background: var(--bg); }
+.nav-arrows button:hover { background: var(--brand); color: #f6ecf3; }
+.cursor { border-color: var(--brand); color: var(--brand); background: rgba(243, 234, 219, .6); }
+.cursor.hot { background: var(--brand); color: #f6ecf3; }
+.close:hover { background: var(--brand); color: #f6ecf3; }
+.intro-overlay { background: color-mix(in srgb, #F6EEE1 86%, transparent); border-color: #dccab0; }
+.intro-overlay h2 em { color: var(--brand); }
+.overlay { background: rgba(243, 234, 219, .95); }
+.drawer { background: var(--card); }
+.press { background: var(--bg); }
+.toggle input { accent-color: var(--brand); }
+
+/* liste ve ip */
+.card .ph { background: #e4d6bf; }
+.view-ip { background: radial-gradient(80% 60% at 50% 30%, #f7f0e3 0%, var(--bg) 70%); }
+
+/* ---- Sergi: kraft tonlu duvarlar ---- */
+.view-sergi {
+  background: linear-gradient(to bottom, #EFE5D4 0%, #E9DDC9 49.4%, #D3C0A2 50.6%, #CBB797 72%, #D6C5A9 100%);
+}
+.rt::after { background: #E9DDC9; }
+.rt-wall { background: linear-gradient(to bottom, #F2E8D8 0%, #EFE4D2 60%, #E6D8C0 100%); border-bottom: 22px solid #D6C4A6; }
+.rt-wall-in { background: linear-gradient(to bottom, #ECE1CE 0%, #E9DDC8 60%, #E0D1B7 100%); }
+.rt-art { background: #e2d3ba; }
+
+/* salon panosu: krem kâğıt, üstte salon renginde şerit */
+.rt-art.is-plaque { background: #FBF6EC; border-top: 14px solid var(--cat, var(--kraft)); }
+.rt-plq-k { color: var(--cat-ink, var(--ink-soft)); }
+.rt-plq-t { color: var(--ink); }
+.rt-plq-go { color: var(--brand); border-bottom-color: var(--brand); }
+
+/* etiket: sade */
+.rt-label { background: #FCF7EE; color: #3b2c1c; }
+.rt-label b { color: var(--ink); }
+
+/* alt yazı: sade, kısa mürekkep çizgisi */
+.progress { background: transparent; width: 64px; height: 1px; }
+.progress i { height: 1px; top: 0; background: var(--ink) !important; opacity: .35; }
+
+/* Sergi: alt yazı kaldırıldı; sahne kategori düğmelerinin altından başlar */
+.view-sergi { background: #EFE5D4; }
+.view-sergi .stage {
+  bottom: 0; height: auto;
+  background: linear-gradient(to bottom, #EFE5D4 0%, #E9DDC9 49.4%, #D3C0A2 50.6%, #CBB797 72%, #D6C5A9 100%);
+}
+.view-sergi .caption { display: none; }
+
+/* İmleç: normal imleç; ürün üstünde küçük mürdüm etiket (büyük yuvarlak imleç kaldırıldı) */
+.view-sergi, .view-ip { cursor: grab; }
+.view-sergi.dragging, .view-ip.dragging { cursor: grabbing; }
+.view-sergi .rt-art[data-id], .view-ip .sheet { cursor: pointer; }
+.cursor {
+  width: auto; height: auto; margin: 0; padding: 5px 10px; border: 0; border-radius: 99px;
+  background: var(--brand); color: #f6ecf3; backdrop-filter: none;
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap;
+  box-shadow: 0 4px 12px -4px rgba(46, 38, 32, .35);
+  opacity: 0; transition: opacity .15s;
+}
+.cursor.on { opacity: 1; }
+
+
+/* Halkanın başı: duvara basılmış mühür logosu */
+.rt-art.is-logo { background: transparent; box-shadow: none; cursor: default; display: flex; flex-direction: column; align-items: center; }
+.rt-art.is-logo img { width: 78%; height: auto; object-fit: contain; opacity: .88; mix-blend-mode: multiply; }
+.rt-logo-s { margin-top: 18px; font-family: var(--serif); font-size: 26px; color: var(--ink); text-align: center; white-space: nowrap; }
