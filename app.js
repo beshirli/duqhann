@@ -122,6 +122,9 @@
     const R_IN = 7.4, R_CAM = 9.7;
     // dik telefonda yalnızca sağdaki dış duvar görünür; bu yüzden telefonda bütün ürünler dış duvara asılır, kolon boş kalır
     let phoneLayout = null;
+    // dik telefonda kamera dış duvara yaklaşır ve bakışı duvara döner: eserler daha büyük görünür
+    // (kamera duvardan 1.6 m uzakta; duvarın alt çizgisi ekranın sağ alt köşesinden geçer)
+    const PH = { cam: 10.4, look: 11.9, ahead: 0.30 };
     const G = 2.0 / 12;                              // slot açısı (rad) — dış duvarda eserler arası 2 m
     const LOOK = 0.32;                               // bakış: çemberde ne kadar ileri
     const FOV_V = 62;
@@ -576,9 +579,10 @@
       }
       const a = n.at;
       const bob = 0.012 * Math.sin(1.4 * now / 1000);
-      let pos = { x: R_CAM * Math.sin(a), y: EYE + bob, z: R_CAM * Math.cos(a) };
-      const c = a + LOOK + 0.25 * ptr.x;
-      let look = { x: R_CAM * Math.sin(c), y: 1.5 + 0.25 * ptr.y, z: R_CAM * Math.cos(c) };
+      const rc = phoneLayout ? PH.cam : R_CAM, rl = phoneLayout ? PH.look : R_CAM;
+      let pos = { x: rc * Math.sin(a), y: EYE + bob, z: rc * Math.cos(a) };
+      const c = a + (phoneLayout ? PH.ahead : LOOK) + 0.25 * ptr.x;
+      let look = { x: rl * Math.sin(c), y: 1.5 + 0.25 * ptr.y, z: rl * Math.cos(c) };
       if (focus) {                                     // "yakından bak": eserin 2.2 m önüne geç
         // dik telefonda biraz daha geride durur, eser ekrana sığar
         const fd = isPhone() ? 3.0 : 2.2, fy = 0.3;
