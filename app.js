@@ -584,8 +584,7 @@
       const c = a + (phoneLayout ? PH.ahead : LOOK) + 0.25 * ptr.x;
       let look = { x: rl * Math.sin(c), y: 1.5 + 0.25 * ptr.y, z: rl * Math.cos(c) };
       if (focus) {                                     // "yakından bak": eserin 2.2 m önüne geç
-        // dik telefonda biraz daha geride durur, eser ekrana sığar
-        const fd = isPhone() ? 3.0 : 2.2, fy = 0.3;
+        const fd = isPhone() ? 2.5 : 2.2, fy = isPhone() ? 0.05 : 0.3;   // telefonda eser kategori düğmelerinin altında kalmasın
         look = { x: focus.x, y: focus.y - fy, z: focus.z };
         pos = { x: focus.x + focus.nx * fd, y: focus.y, z: focus.z + focus.nz * fd };
       }
