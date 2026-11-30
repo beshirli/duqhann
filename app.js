@@ -119,11 +119,9 @@
     //   kamera kendi çemberinde 0.32 rad ilerideki noktaya bakar (hafif içe dönük), dikey görüş açısı 62°
     const view = $("#viewSergi"), stage = $("#stage"), world = $("#world");
     const R_OUT = 12, EYE = 1.55, WALL_H = 3.6;
-    // koridor: masaüstünde kolon 7.4, kamera 9.7 (4.6 m genişlik); dik telefonda koridor 3.4 m'ye daralır,
-    // kamera iki duvara da yaklaşır ve eserler ekranda daha büyük görünür
-    // dik telefonda koridor biraz daralır (4 m) ve eserler %45 büyük asılır
-    const CORR = { wide: { R_IN: 7.4, R_CAM: 9.7, RL: 8.85, K: 1 }, narrow: { R_IN: 8.0, R_CAM: 10.0, RL: 9.2, K: 1.45 } };
-    let R_IN = 7.4, R_CAM = 9.7, R_LOOK = 8.85, ART_K = 1, corr = null, colMeshes = [];
+    const R_IN = 7.4, R_CAM = 9.7;
+    // dik telefonda yalnızca sağdaki dış duvar görünür; bu yüzden telefonda bütün ürünler dış duvara asılır, kolon boş kalır
+    let phoneLayout = null;
     const G = 2.0 / 12;                              // slot açısı (rad) — dış duvarda eserler arası 2 m
     const LOOK = 0.32;                               // bakış: çemberde ne kadar ileri
     const FOV_V = 62;
@@ -179,7 +177,24 @@
     // Telefon (dikey dar ekran): Shutabug'ın telefon sürümündeki gibi aynı koridor ve kamera; sahne ekranın tamamını kaplar,
     // menü ve yazılar sahnenin üstünde durur
     const isPhone = () => innerWidth < 760 && innerHeight > innerWidth;
+    // telefon: her salon panoyla başlar, ürünler sırayla dış duvarda; videolar farklı salonlarda 3. üründen sonra
+    function layoutPhone() {
+      const media = (typeof MEDIA !== "undefined" ? MEDIA : []).slice();
+      const out = [];
+      CATEGORIES.forEach((c, ci) => {
+        const pool = itemsFor(c.id);
+        if (!pool.length) return;
+        out.push({ col: ci, outer: { kind: "plaque", cat: c }, inner: null });
+        pool.forEach((p, k) => {
+          out.push({ col: ci, outer: { kind: "print", p }, inner: null });
+          if (k === 2 && pool.length > 4 && media.length) out.push({ col: ci, outer: { kind: "media", m: media.shift() }, inner: null });
+        });
+      });
+      out.push({ col: out.length ? out[0].col : 0, outer: { kind: "logo" }, inner: null });
+      return out;
+    }
     function buildPlaces() {
+      if (phoneLayout) return layoutPhone();
       let best = null, bestKey = -1;
       const consider = (pre, logo) => {
         const r = layoutPlaces(pre, logo), s = scorePlaces(r);
@@ -378,7 +393,7 @@
       const inBaseMat = basic({ color: COL.base, transparent: true });
       const ibase = new THREE.Mesh(new THREE.CylinderGeometry(R_IN + 0.01, R_IN + 0.01, 0.088, 120, 1, true), inBaseMat);
       ibase.position.y = 0.044; scene.add(ibase);
-      innerMats = [inMat, inBaseMat]; colMeshes = [inner, ibase];
+      innerMats = [inMat, inBaseMat];
       world.innerHTML = "";
       world.style.cssText = "position:absolute;inset:0;left:0;top:0;width:100%;height:100%;transform:none";
       world.appendChild(renderer.domElement);
@@ -424,6 +439,7 @@
 
     function build() {
       if (!renderer && !setupGL()) return;
+      phoneLayout = isPhone();
       places = buildPlaces();
       // yeni dil: yazılı dokular yeniden çizilir
       textCache.forEach((tx) => tx.dispose()); textCache.clear();
@@ -451,17 +467,14 @@
       if (!renderer) return;
       const w = Math.max(1, stage.clientWidth), h = Math.max(1, stage.clientHeight || innerHeight - top);
       const k = w + "x" + h;
-      const cn = isPhone() ? "narrow" : "wide";
-      if (cn !== corr) {
-        corr = cn; ({ R_IN, R_CAM, RL: R_LOOK, K: ART_K } = CORR[cn]);
-        for (const m of colMeshes) m.scale.set(R_IN / 7.4, 1, R_IN / 7.4);
-        groups.forEach((g) => (g.key = null));
+      // telefon dik/yatay çevrilince eser dizilişi değişir; bulunulan salonda kalınır
+      if (places.length && isPhone() !== phoneLayout) {
+        const cat = CATEGORIES[curCol] ? CATEGORIES[curCol].id : null;
+        phoneLayout = isPhone(); places = buildPlaces();
+        groups.forEach((g) => { g.slot = null; g.key = null; g.place = null; });
+        if (cat) { gotoRoom(cat); walk.at = walk.target; }
       }
-      if (k !== size) { size = k; renderer.setSize(w, h, false); camera.aspect = w / h;
-        // dik ekranda dikey 62° yatayda çok dar kalıyor, sol kolon kadraja girmiyor: yatay açı en az 56° olsun
-        const hf = 64 * Math.PI / 180;
-        camera.fov = Math.min(95, Math.max(FOV_V, 2 * Math.atan(Math.tan(hf / 2) / camera.aspect) * 180 / Math.PI));
-        camera.updateProjectionMatrix(); }
+      if (k !== size) { size = k; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
     }
 
     // eser boyutu (metre) — ürün fotoğrafları 3:4
@@ -469,7 +482,6 @@
 
     // bir duvar yüzünü doldur: s = side, w×h eser, y merkez yüksekliği, map doku, lab etiket dokusu, sold
     function dress(s, { w, h, y, map, lab, sold, shadow = true, lamp = true, lampW = 1.9, lampH = 3.0, color = "#ffffff" }) {
-      w *= ART_K; h *= ART_K; lampW *= ART_K; lampH *= ART_K;
       s.art.scale.set(w, h, 1); s.art.position.set(0, y, s.art.position.z);
       const m = s.art.material;
       if (m.map !== map) { m.map = map || null; m.needsUpdate = true; }
@@ -480,8 +492,7 @@
       if (lab) {
         const lm = s.label.material;
         if (lm.map !== lab) { lm.map = lab; lm.needsUpdate = true; }
-        s.label.scale.set(ART_K, ART_K, 1);
-        s.label.position.set(-w / 2 + 0.3 * ART_K, y - h / 2 - (0.1 + 0.088) * ART_K, s.label.position.z);
+        s.label.position.set(-w / 2 + 0.3, y - h / 2 - 0.1 - 0.088, s.label.position.z);
       }
       s.dot.visible = !!sold;
       if (sold) s.dot.position.set(w / 2 + 0.064 - 0.02, y - h / 2 + 0.02, s.dot.position.z);
@@ -567,12 +578,10 @@
       const bob = 0.012 * Math.sin(1.4 * now / 1000);
       let pos = { x: R_CAM * Math.sin(a), y: EYE + bob, z: R_CAM * Math.cos(a) };
       const c = a + LOOK + 0.25 * ptr.x;
-      // dik ekranda bakış kolona doğru biraz döner; böylece hem dış duvar hem kolon görünür
-      const RL = camera.aspect < 1 ? R_LOOK : R_CAM;
-      let look = { x: RL * Math.sin(c), y: 1.5 + 0.25 * ptr.y, z: RL * Math.cos(c) };
+      let look = { x: R_CAM * Math.sin(c), y: 1.5 + 0.25 * ptr.y, z: R_CAM * Math.cos(c) };
       if (focus) {                                     // "yakından bak": eserin 2.2 m önüne geç
-        // dikey telefonda biraz daha geride durup eseri salon yazısının üstünde, ekranın üst yarısında gösterir
-        const ph = isPhone(), fd = ph ? 2.0 * ART_K : 2.2, fy = ph ? 0.3 : 0.3;
+        // dik telefonda biraz daha geride durur, eser ekrana sığar
+        const fd = isPhone() ? 3.0 : 2.2, fy = 0.3;
         look = { x: focus.x, y: focus.y - fy, z: focus.z };
         pos = { x: focus.x + focus.nx * fd, y: focus.y, z: focus.z + focus.nz * fd };
       }
@@ -593,7 +602,7 @@
       camera.lookAt(camLook.x, camLook.y, camLook.z);
       // kolon: kamera kolonun içindeyken (açılış) görünmez, dışarı çıktıkça belirir
       const camR = Math.hypot(camPos.x, camPos.z);
-      const inner = smooth(R_IN + 0.1, (R_IN + R_CAM) / 2 + 0.4, camR);
+      const inner = smooth(R_IN + 0.2, R_IN + 1.8, camR);
       // slot penceresi
       const y0 = Math.floor(a / G);
       groups.forEach((g, i) => placeGroup(g, y0 + WIN_A + i));
