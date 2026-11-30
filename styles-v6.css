@@ -163,3 +163,8 @@ body:has(#viewListe.on) .subbar { background: color-mix(in srgb, var(--bg) 90%, 
 }
 .rt-panel-in .rt-art-in, .rt-panel-in .rt-label-in { opacity: 1; }
 .rt-pool { width: 450px; margin-left: -225px; }
+
+/* Sergi WebGL ile çiziliyor: ürün üstünde el imleci */
+.view-sergi.over-art { cursor: pointer; }
+.view-sergi.dragging { cursor: grabbing; }
+.view-sergi .stage canvas { touch-action: none; }

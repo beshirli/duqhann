@@ -113,28 +113,28 @@
 
   // ---------- 1) SERGİ: kavisli galeri ----------
   const Gallery = (() => {
-    // ROTUNDA — yuvarlak sergi koridoru.
-    // Ölçüler metre cinsinden, ekranda S piksel/metre ile çizilir:
+    // ROTUNDA — yuvarlak sergi koridoru, Shutabug'daki gibi tek bir WebGL tuvalinde (three.js) çizilir.
+    // Ölçüler metre cinsinden:
     //   dış duvar r=12 · iç kolon r=7.4 · kamera r=9.7 (koridorun tam ortası), göz 1.55 m · duvar yüksekliği 3.6 m
     //   kamera kendi çemberinde 0.32 rad ilerideki noktaya bakar (hafif içe dönük), dikey görüş açısı 62°
-    //   her 2.5/12 rad'da bir dış duvar slotu; her iki slotta bir kolon eseri
     const view = $("#viewSergi"), stage = $("#stage"), world = $("#world");
-    const S = 250;                                   // piksel / metre
     const R_OUT = 12, R_IN = 7.4, R_CAM = 9.7, EYE = 1.55, WALL_H = 3.6;
     const G = 2.0 / 12;                              // slot açısı (rad) — dış duvarda eserler arası 2 m
     const LOOK = 0.32;                               // bakış: çemberde ne kadar ileri
     const FOV_V = 62;
-    const WIN_A = -3, WIN_B = 14;                    // kamera etrafında çizilen slot penceresi
+    const WIN_A = -3, WIN_B = 14;                    // kamera etrafında kurulan slot penceresi
     const H_OUT = 1.45, H_IN = 1.305, Y_ART = 1.6;   // eser yükseklikleri ve merkez yüksekliği
     const FOG_NEAR = 8, FOG_FAR = 24;
     const DRIFT = 0.03 * 0.25;                       // dururken ilerleme (rad/sn)
+    const COL = { bg: "#EFE5D4", floor: "#D3C0A2", base: "#D6C4A6", art: "#e2d3ba", label: "#FCF7EE", ink: "#2E2620", inkSoft: "#6B5A48", plaque: "#FBF6EC", brand: "#5C2B52", madder: "#a23a2a" };
+    const FONT = { serif: '"Instrument Serif", Georgia, serif', mono: '"IBM Plex Mono", ui-monospace, monospace', sans: '"Manrope", system-ui, sans-serif' };
 
-    let ring, P = 700, places = [], groups = [], segs = [], bound = [], built = "";
+    let places = [], groups = [], built = "";
     let walk = { at: -0.62, target: -0.62, moved: 0 };   // açılış, halkanın başındaki logo duvarının önünde biter
     let intro = { phase: "wait", at: 0, from: 0, to: 0 };
     let ptr = { x: 0, y: 0 }, focus = null, raf = 0, lastT = 0;
     let camPos = null, camLook = null;
-    const px = (m) => (m * S).toFixed(1);
+    let renderer = null, scene, camera, ray, innerMats = [], hitList = [], glFailed = false;
 
     // ---- yer listesi: her salon bir başlık panosuyla başlar; dış duvarda eserler, kolonda her iki slotta bir eser.
     // Kolon eserleri bütün halka boyunca eşit aralıklı olsun diye: kolon sayımı halka boyunca tektir, bir salonun
@@ -192,148 +192,334 @@
       return best;
     }
     const mod = (n, m) => ((n % m) + m) % m;
-    const catById = (id) => CATEGORIES.find((c) => c.id === id) || CATEGORIES[0];
 
+    // ---- dokular
+    const canvas = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+    let aniso = 1;
+    function texFrom(c) {
+      const tx = new THREE.CanvasTexture(c);
+      tx.anisotropy = aniso; tx.minFilter = THREE.LinearMipmapLinearFilter;
+      return tx;
+    }
+    // yumuşak ışık lekesi (spot ve zemin ışığı) — merkezden kenara solan ışık
+    function glowTex(stops) {
+      const c = canvas(256, 256), x = c.getContext("2d");
+      const g = x.createRadialGradient(128, 128, 0, 128, 128, 128);
+      stops.forEach(([o, col]) => g.addColorStop(o, col));
+      x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+      return texFrom(c);
+    }
+    // eserin altındaki yumuşak gölge
+    function shadowTex() {
+      const c = canvas(128, 128), x = c.getContext("2d");
+      x.filter = "blur(14px)"; x.fillStyle = "rgba(40,30,15,.55)"; x.fillRect(30, 26, 68, 80);
+      return texFrom(c);
+    }
+    function wallTex(top, mid, bot) {
+      const c = canvas(4, 256), x = c.getContext("2d");
+      const g = x.createLinearGradient(0, 0, 0, 256);
+      g.addColorStop(0, top); g.addColorStop(0.6, mid); g.addColorStop(1, bot);
+      x.fillStyle = g; x.fillRect(0, 0, 4, 256);
+      return new THREE.CanvasTexture(c);
+    }
+
+    // ürün ve görsel dokuları: aynı adresten bir kez yüklenir; çok birikince en eskisi bırakılır
+    const texCache = new Map(), loader = new THREE.TextureLoader();
+    function imgTex(src) {
+      let e = texCache.get(src);
+      if (!e) {
+        const tx = loader.load(src, () => loop());
+        tx.anisotropy = aniso;
+        e = { tx, used: 0 }; texCache.set(src, e);
+        if (texCache.size > 60) {
+          const inUse = new Set(groups.flatMap((g) => [g.oSrc, g.iSrc]));
+          const old = [...texCache.entries()].filter(([k]) => !inUse.has(k)).sort((a, b) => a[1].used - b[1].used);
+          for (const [k, v] of old.slice(0, texCache.size - 60)) { v.tx.dispose(); texCache.delete(k); }
+        }
+      }
+      e.used = performance.now();
+      return e.tx;
+    }
+    // video dokuları
+    const vidCache = new Map();
+    function vidTex(src) {
+      let e = vidCache.get(src);
+      if (!e) {
+        const v = document.createElement("video");
+        Object.assign(v, { src, muted: true, loop: true, playsInline: true, preload: "auto", crossOrigin: "anonymous" });
+        v.setAttribute("playsinline", ""); v.setAttribute("muted", "");
+        const tx = new THREE.VideoTexture(v); tx.minFilter = THREE.LinearFilter; tx.generateMipmaps = false;
+        e = { v, tx }; vidCache.set(src, e);
+      }
+      return e;
+    }
+    // yazılı dokular (etiket, pano, logo duvarı) — dile göre önbellekte
+    const textCache = new Map();
+    function cachedText(key, make) {
+      let tx = textCache.get(key);
+      if (!tx) { tx = make(); textCache.set(key, tx); }
+      return tx;
+    }
+    const PXM = 500;                                         // yazılı dokularda piksel / metre
+    function labelTex(title, line) {
+      return cachedText("L|" + title + "|" + line, () => {
+        const w = 0.6, h = 0.176, c = canvas(w * PXM, h * PXM), x = c.getContext("2d"), k = PXM / 250;
+        x.fillStyle = COL.label; x.fillRect(0, 0, c.width, c.height);
+        x.fillStyle = COL.ink; x.font = `600 ${9.5 * k}px ${FONT.sans}`; x.textBaseline = "top";
+        fitText(x, title, 8 * k, 7 * k, c.width - 16 * k);
+        x.fillStyle = "#3b2c1c"; x.font = `400 ${8 * k}px ${FONT.mono}`;
+        fitText(x, line, 8 * k, 22 * k, c.width - 16 * k);
+        return texFrom(c);
+      });
+    }
+    function fitText(x, s, px0, py0, maxW) {
+      let str = s;
+      while (str.length > 3 && x.measureText(str).width > maxW) str = str.slice(0, -2);
+      if (str !== s) str = str.replace(/\s*\S?$/, "") + "…";
+      x.fillText(str, px0, py0);
+    }
+    const imgEl = {};
+    function img(src) {
+      if (!imgEl[src]) { const i = new Image(); i.onload = () => { textCache.clear(); groups.forEach((g) => (g.key = null)); loop(); }; i.src = src; imgEl[src] = i; }
+      return imgEl[src].complete && imgEl[src].naturalWidth ? imgEl[src] : null;
+    }
+    function plaqueTex(cat) {
+      const n = itemsFor(cat.id).length;
+      return cachedText("P|" + lang + "|" + cat.id + "|" + n, () => {
+        const w = 1.15, h = 1.44, c = canvas(w * PXM, h * PXM), x = c.getContext("2d"), k = PXM / 250;
+        x.fillStyle = COL.plaque; x.fillRect(0, 0, c.width, c.height);
+        x.fillStyle = cat.color; x.fillRect(0, 0, c.width, 14 * k);
+        const seal = img("assets/logo-seal-160.png");
+        // içerik dikey ortalanır: mühür 46 + 18, başlık satırları, düğme
+        let y = c.height / 2 - 92 * k;
+        if (seal) x.drawImage(seal, 30 * k, y, 46 * k, 46 * k * seal.naturalHeight / seal.naturalWidth);
+        y += 64 * k;
+        x.textBaseline = "top";
+        x.fillStyle = cat.ink || COL.inkSoft; x.font = `400 ${10 * k}px ${FONT.mono}`;
+        spaced(x, t("cap.room").toUpperCase(), 30 * k, y, 0.18 * 10 * k);
+        y += 24 * k;
+        x.fillStyle = COL.ink; x.font = `400 ${40 * k}px ${FONT.serif}`;
+        x.fillText(cat[lang], 30 * k, y);
+        y += 50 * k;
+        x.fillStyle = COL.inkSoft; x.font = `400 ${10 * k}px ${FONT.mono}`;
+        spaced(x, `${n} ${t("cap.pieces")}`, 30 * k, y, 0.12 * 10 * k);
+        y += 36 * k;
+        x.fillStyle = COL.brand;
+        const wGo = spaced(x, (t("cap.enterRoom") + " →").toUpperCase(), 30 * k, y, 0.14 * 10 * k);
+        x.fillRect(30 * k, y + 15 * k, wGo, 1 * k);
+        return texFrom(c);
+      });
+    }
+    function spaced(x, s, px0, py0, ls) {
+      let cx = px0;
+      for (const ch of s) { x.fillText(ch, cx, py0); cx += x.measureText(ch).width + ls; }
+      return cx - px0 - ls;
+    }
+    function logoTex() {
+      return cachedText("O|" + lang, () => {
+        const w = 1.15, h = 1.55, c = canvas(w * PXM, h * PXM), x = c.getContext("2d"), k = PXM / 250;
+        const lg = img("assets/logo-stamp-520.webp");
+        const lw = c.width * 0.78;
+        let lh = 0;
+        if (lg) {
+          lh = lw * lg.naturalHeight / lg.naturalWidth;
+          // duvara basılmış mürekkep: beyaz zemin saydamlaşır (CSS'teki "multiply" karışımının karşılığı)
+          const t2 = canvas(Math.round(lw), Math.round(lh)), tx = t2.getContext("2d");
+          tx.drawImage(lg, 0, 0, t2.width, t2.height);
+          const d = tx.getImageData(0, 0, t2.width, t2.height), p = d.data;
+          for (let i = 0; i < p.length; i += 4) {
+            const a0 = p[i + 3] / 255, mn = Math.min(p[i], p[i + 1], p[i + 2]) / 255;
+            const a = (1 - mn) * a0;
+            if (a < 0.004) { p[i + 3] = 0; continue; }
+            for (let j = 0; j < 3; j++) p[i + j] = Math.max(0, Math.min(255, (p[i + j] - 255 * (1 - (1 - mn))) / (1 - mn)));
+            p[i + 3] = a * 255 * 0.88;
+          }
+          tx.putImageData(d, 0, 0);
+          x.drawImage(t2, (c.width - lw) / 2, 0);
+        }
+        x.fillStyle = COL.ink; x.font = `400 ${26 * k}px ${FONT.serif}`; x.textAlign = "center"; x.textBaseline = "top";
+        x.fillText(t("introTitle").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(), c.width / 2, lh + 18 * k);
+        return texFrom(c);
+      });
+    }
 
     // ---- sahne
-    function el(cls, html) { const d = document.createElement("div"); d.className = "rt " + cls; if (html) d.innerHTML = html; ring.appendChild(d); return d; }
+    function setupGL() {
+      try {
+        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+      } catch (e) { glFailed = true; return false; }
+      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+      renderer.setClearColor(COL.bg);
+      Object.assign(renderer.domElement.style, { position: "absolute", left: "0", top: "0", width: "100%", height: "100%", display: "block" });
+      aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(COL.bg);
+      scene.fog = new THREE.Fog(COL.bg, FOG_NEAR, FOG_FAR);
+      camera = new THREE.PerspectiveCamera(FOV_V, 1, 0.1, 60);
+      ray = new THREE.Raycaster();
+      const basic = (o) => new THREE.MeshBasicMaterial(o);
+      // zemin
+      const floor = new THREE.Mesh(new THREE.RingGeometry(7.2, 12.2, 160, 1), basic({ color: COL.floor }));
+      floor.rotation.x = -Math.PI / 2; scene.add(floor);
+      // dış duvar ve süpürgelik
+      const outer = new THREE.Mesh(new THREE.CylinderGeometry(R_OUT, R_OUT, WALL_H, 160, 1, true), basic({ map: wallTex("#F2E8D8", "#EFE4D2", "#E6D8C0"), side: THREE.BackSide }));
+      outer.position.y = WALL_H / 2; scene.add(outer);
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(R_OUT - 0.01, R_OUT - 0.01, 0.088, 160, 1, true), basic({ color: COL.base, side: THREE.BackSide }));
+      base.position.y = 0.044; scene.add(base);
+      // iç kolon: kamera kolonun içindeyken (açılış) görünmez, dışarı çıktıkça belirir
+      const inMat = basic({ map: wallTex("#ECE1CE", "#E9DDC8", "#E0D1B7"), transparent: true });
+      const inner = new THREE.Mesh(new THREE.CylinderGeometry(R_IN, R_IN, WALL_H, 120, 1, true), inMat);
+      inner.position.y = WALL_H / 2; scene.add(inner);
+      const inBaseMat = basic({ color: COL.base, transparent: true });
+      const ibase = new THREE.Mesh(new THREE.CylinderGeometry(R_IN + 0.01, R_IN + 0.01, 0.088, 120, 1, true), inBaseMat);
+      ibase.position.y = 0.044; scene.add(ibase);
+      innerMats = [inMat, inBaseMat];
+      world.innerHTML = "";
+      world.style.cssText = "position:absolute;inset:0;left:0;top:0;width:100%;height:100%;transform:none";
+      world.appendChild(renderer.domElement);
+      renderer.domElement.addEventListener("webglcontextlost", (e) => { e.preventDefault(); });
+      return true;
+    }
+
+    const lampTexs = {};
+    function makeGroup() {
+      const basic = (o) => new THREE.MeshBasicMaterial(o);
+      const plane = (w, h, m) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
+      if (!lampTexs.lamp) {
+        lampTexs.lamp = glowTex([[0, "rgba(255,246,226,.95)"], [0.62, "rgba(255,244,220,.5)"], [1, "rgba(255,244,220,0)"]]);
+        lampTexs.pool = glowTex([[0, "rgba(255,240,210,.55)"], [0.7, "rgba(255,240,210,.15)"], [1, "rgba(255,240,210,0)"]]);
+        lampTexs.shadow = shadowTex();
+      }
+      const glow = (tx, op) => basic({ map: tx, transparent: true, depthWrite: false, opacity: op });
+      const side = (inner) => {
+        const root = new THREE.Group();
+        const lamp = plane(1, 1, glow(lampTexs.lamp, inner ? 0.75 : 1));
+        lamp.position.z = 0.002; lamp.renderOrder = 1;
+        const shadow = plane(1, 1, glow(lampTexs.shadow, 0.6));
+        shadow.position.z = 0.004; shadow.renderOrder = 2;
+        const art = plane(1, 1, basic({ color: COL.art, transparent: inner }));
+        art.position.z = 0.012;
+        const label = plane(0.6, 0.176, basic({ color: "#ffffff", transparent: inner }));
+        label.position.z = 0.012;
+        const dot = new THREE.Mesh(new THREE.CircleGeometry(0.02, 20), basic({ color: COL.madder, transparent: inner }));
+        dot.position.z = 0.012;
+        root.add(lamp, shadow, art, label, dot);
+        scene.add(root);
+        art.userData = { inner };
+        hitList.push(art);
+        return { root, lamp, shadow, art, label, dot };
+      };
+      const o = side(false), i = side(true);
+      const pool = plane(1.8, 2, glow(lampTexs.pool, 1));
+      pool.rotation.order = "YXZ"; pool.rotation.x = -Math.PI / 2; pool.renderOrder = 1; scene.add(pool);
+      const g = { o, i, pool, slot: null, place: null, key: null, oSrc: null, iSrc: null, vid: null };
+      o.art.userData.g = g; i.art.userData.g = g;
+      return g;
+    }
 
     function build() {
-      world.innerHTML = "";
-      ring = document.createElement("div");
-      ring.className = "ring";
-      world.appendChild(ring);
+      if (!renderer && !setupGL()) return;
       places = buildPlaces();
-      segs = []; groups = [];
-      // duvarlar: tam silindirler (dış 160, kolon 120 parça)
-      const mk = (n, r, inner) => {
-        const w = 2 * Math.PI * r / n + 0.004;
-        for (let k = 0; k < n; k++) {
-          const a = (k / n) * Math.PI * 2;
-          const d = el("rt-wall " + (inner ? "rt-wall-in" : "rt-wall-out"));
-          d.style.width = px(w) + "px"; d.style.height = px(WALL_H) + "px";
-          d.style.marginLeft = px(-w / 2) + "px"; d.style.marginTop = px(-WALL_H / 2) + "px";
-          d.style.transform = `translate3d(${px(r * Math.sin(a))}px, ${px(EYE - WALL_H / 2)}px, ${px(r * Math.cos(a))}px) rotateY(${inner ? a : a + Math.PI}rad)`;
-          segs.push({ d, a, r, inner, vis: null });
-        }
-      };
-      mk(160, R_OUT, false);
-      mk(120, R_IN, true);
-      // 15 slot grubu — kamera ilerledikçe içerikleri ve konumları yeniden atanır
-      for (let k = WIN_A; k <= WIN_B; k++) {
-        const g = {
-          panel: el("rt-panel"), pool: el("rt-pool"), art: el("rt-art"), label: el("rt-label"),
-          ipanel: el("rt-panel rt-panel-in"), iart: el("rt-art rt-art-in"), ilabel: el("rt-label rt-label-in"),
-          slot: null,
-        };
-        g.panel.append(g.art, g.label); g.ipanel.append(g.iart, g.ilabel);
-        groups.push(g);
-      }
+      // yeni dil: yazılı dokular yeniden çizilir
+      textCache.forEach((tx) => tx.dispose()); textCache.clear();
+      if (!groups.length) for (let k = WIN_A; k <= WIN_B; k++) groups.push(makeGroup());
+      groups.forEach((g) => { g.slot = null; g.key = null; });
       const sold = PRODUCTS.filter((p) => p.soldOut).length;
       $("#introOverlay").innerHTML = `<div class="eyebrow">${t("introEyebrow")}</div><h2>${t("introTitle")}</h2><p>${t("introText")}</p><div class="count">${t("introCount")(PRODUCTS.length, sold)}</div>`;
-      built = lang; lastY0 = null;
+      built = lang;
       const hint = document.querySelector("#viewSergi .hint");
       if (hint) hint.textContent = isPhone() ? t("sergi.hintTouch") : t("sergi.hint");
-      bound = [];
+      // yazı tipleri yüklenince panolar ve etiketler doğru yazıyla yeniden çizilir
+      if (document.fonts && document.fonts.status !== "loaded") document.fonts.ready.then(() => { textCache.forEach((tx) => tx.dispose()); textCache.clear(); groups.forEach((g) => (g.key = null)); loop(); });
       fit();
       loop();
     }
 
     // sahne, üstteki kategori düğmelerinin altından başlar; böylece görüntünün ortası düğmelerin altında kalmaz
+    let size = "";
     function fit() {
-      // yatay telefon gibi kısa ekranlarda kategori düğmeleri sahnenin üstünde durur; sahne üst menünün hemen altından başlar
       const short = innerHeight < 520;
       const sb = isPhone() ? null : document.querySelector(short ? ".topbar" : ".subbar");
       const top = sb ? Math.round(sb.getBoundingClientRect().bottom) : 0;
       stage.style.top = top + "px";
-      const h = Math.max(200, innerHeight - top);
-      P = (h / 2) / Math.tan((FOV_V / 2) * Math.PI / 180);
-      stage.style.perspective = P.toFixed(1) + "px";
-      stage.style.transform = "";
+      stage.style.perspective = "none";
+      if (!renderer) return;
+      const w = Math.max(1, stage.clientWidth), h = Math.max(1, stage.clientHeight || innerHeight - top);
+      const k = w + "x" + h;
+      if (k !== size) { size = k; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
     }
 
     // eser boyutu (metre) — ürün fotoğrafları 3:4
     const ratioOf = (o) => o.kind === "media" ? ({ dikey: 9 / 16, portre: 4 / 5, kare: 1, yatay: 16 / 9 })[o.m.orient || "dikey"] : 3 / 4;
 
-    function fillOuter(g, place) {
-      const o = place.outer;
-      let w, h, y = Y_ART, html = "", lab = "";
-      if (o.kind === "plaque") {
-        w = 1.15; h = 1.44; y = 1.55;
-        const n = itemsFor(o.cat.id).length;
-        g.art.style.setProperty("--cat", o.cat.color); g.art.style.setProperty("--cat-ink", o.cat.ink);
-        html = `<div class="rt-plaque"><img src="assets/logo-seal-160.png" alt=""/><div class="rt-plq-k">${t("cap.room")}</div><div class="rt-plq-t">${o.cat[lang]}</div><div class="rt-plq-n">${n} ${t("cap.pieces")}</div><button type="button" class="rt-plq-go" data-room="${o.cat.id}">${t("cap.enterRoom")} →</button></div>`;
-      } else if (o.kind === "logo") {
-        // halkanın başı: duvara basılmış gibi mühür logosu ve slogan (çerçevesiz, etiketsiz)
-        w = 1.15; h = 1.55; y = 1.62;
-        html = `<img src="assets/logo-stamp-520.webp" alt="duqhann" draggable="false"/><div class="rt-logo-s">${t("introTitle").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()}</div>`;
-      } else if (o.kind === "media") {
-        const r = ratioOf(o); h = H_OUT; w = h * r;
-        const title = (o.m.title && (o.m.title[lang] || o.m.title.tr)) || "duqhann";
-        html = o.m.type === "video"
-          ? `<video src="${o.m.src}" muted loop playsinline preload="metadata" autoplay></video>`
-          : `<img src="${o.m.src}" alt="${title}" draggable="false"/>`;
-        lab = `<b>${title}</b>${o.m.type === "video" ? t("media.film") : t("media.image")} · duqhann`;
-      } else {
-        const p = o.p, r = ratioOf(o); h = H_OUT; w = h * r;
-        html = `<img src="${p.img}" alt="${name(p)}" draggable="false"/>${p.soldOut ? '<span class="sold-dot"></span>' : ""}`;
-        lab = `<b>${name(p)}</b>No. ${p.no} · ${p.soldOut ? t("sold") : fmt(p.price)}`;
+    // bir duvar yüzünü doldur: s = side, w×h eser, y merkez yüksekliği, map doku, lab etiket dokusu, sold
+    function dress(s, { w, h, y, map, lab, sold, shadow = true, lamp = true, lampW = 1.9, lampH = 3.0, color = "#ffffff" }) {
+      s.art.scale.set(w, h, 1); s.art.position.set(0, y, s.art.position.z);
+      const m = s.art.material;
+      if (m.map !== map) { m.map = map || null; m.needsUpdate = true; }
+      m.color.set(map ? color : COL.art);
+      s.lamp.visible = lamp; s.lamp.scale.set(lampW, lampH, 1); s.lamp.position.y = 1.8;
+      s.shadow.visible = shadow; s.shadow.scale.set(w * 1.5, h * 1.38, 1); s.shadow.position.y = y - 0.1;
+      s.label.visible = !!lab;
+      if (lab) {
+        const lm = s.label.material;
+        if (lm.map !== lab) { lm.map = lab; lm.needsUpdate = true; }
+        s.label.position.set(-w / 2 + 0.3, y - h / 2 - 0.1 - 0.088, s.label.position.z);
       }
-      g.art.className = "rt rt-art" + (o.kind === "plaque" ? " is-plaque" : "") + (o.kind === "media" ? " is-media" : "") + (o.kind === "logo" ? " is-logo" : "");
-      g.art.dataset.id = o.kind === "print" ? o.p.id : "";
-      g.art.innerHTML = html;
-      g.art.style.width = px(w) + "px"; g.art.style.height = px(h) + "px";
-      g.art.style.marginLeft = px(-w / 2) + "px"; g.art.style.marginTop = px(-h / 2) + "px";
-      g.label.innerHTML = lab; g.label.style.display = lab ? "" : "none";
-      g.outerDims = { w, h, y };
-      layoutInPanel(g.art, g.label, w, h, y, PANEL.top);
-    }
-    // panel: duvardan 10 cm önde tek yüzey; arka planı spot ışığı, içinde eser ve etiketi
-    const PANEL = { w: 1.9, top: 3.3, topIn: 3.2 };
-    function layoutInPanel(art, label, w, h, y, top) {
-      const left = (PANEL.w - w) / 2;
-      Object.assign(art.style, { margin: "0", left: px(left) + "px", top: px(top - (y + h / 2)) + "px" });
-      Object.assign(label.style, { margin: "0", left: px(left) + "px", top: px(top - (y - h / 2 - 0.1)) + "px" });
-    }
-    function fillInner(g, place) {
-      const p = place.inner;
-      g.ipanel.style.display = p ? "" : "none";
-      if (!p) return;
-      const r = 3 / 4, h = Math.min(H_IN, (2.5 / 12 * 14.8 - 0.7) / r), w = h * r;
-      g.iart.className = "rt rt-art rt-art-in";
-      g.iart.dataset.id = p.id;
-      g.iart.innerHTML = `<img src="${p.img}" alt="${name(p)}" draggable="false"/>${p.soldOut ? '<span class="sold-dot"></span>' : ""}`;
-      g.iart.style.width = px(w) + "px"; g.iart.style.height = px(h) + "px";
-      g.iart.style.marginLeft = px(-w / 2) + "px"; g.iart.style.marginTop = px(-h / 2) + "px";
-      g.ilabel.innerHTML = `<b>${name(p)}</b>No. ${p.no} · ${p.soldOut ? t("sold") : fmt(p.price)}`;
-      g.innerDims = { w, h };
-      layoutInPanel(g.iart, g.ilabel, w, h, Y_ART, PANEL.topIn);
+      s.dot.visible = !!sold;
+      if (sold) s.dot.position.set(w / 2 + 0.064 - 0.02, y - h / 2 + 0.02, s.dot.position.z);
     }
 
-    // dünya noktası (metre, y yukarı) → CSS translate3d (piksel, y aşağı; göz hizası 0)
-    const T3 = (x, y, z) => `translate3d(${px(x)}px, ${px(EYE - y)}px, ${px(z)}px)`;
+    function fillOuter(g, place) {
+      const o = place.outer, s = g.o;
+      g.vid = null; g.oSrc = null;
+      s.art.userData.id = ""; s.art.userData.kind = o.kind; s.art.userData.cat = o.kind === "plaque" ? o.cat.id : null;
+      if (o.kind === "plaque") {
+        dress(s, { w: 1.15, h: 1.44, y: 1.55, map: plaqueTex(o.cat) });
+      } else if (o.kind === "logo") {
+        dress(s, { w: 1.15, h: 1.55, y: 1.62, map: logoTex(), shadow: false });
+        s.art.material.transparent = true; s.art.material.needsUpdate = true;
+        return;
+      } else if (o.kind === "media") {
+        const r = ratioOf(o), h = H_OUT, w = h * r;
+        const title = (o.m.title && (o.m.title[lang] || o.m.title.tr)) || "duqhann";
+        let map;
+        if (o.m.type === "video") { const e = vidTex(o.m.src); map = e.tx; g.vid = e.v; }
+        else { map = imgTex(o.m.src); g.oSrc = o.m.src; }
+        dress(s, { w, h, y: Y_ART, map, lab: labelTex(title, `${o.m.type === "video" ? t("media.film") : t("media.image")} · duqhann`) });
+      } else {
+        const p = o.p, h = H_OUT, w = h * 3 / 4;
+        g.oSrc = p.tex;
+        s.art.userData.id = p.id;
+        dress(s, { w, h, y: Y_ART, map: imgTex(p.tex), lab: labelTex(name(p), `No. ${p.no} · ${p.soldOut ? t("sold") : fmt(p.price)}`), sold: p.soldOut });
+      }
+      if (s.art.material.transparent) { s.art.material.transparent = false; s.art.material.needsUpdate = true; }
+    }
+    function fillInner(g, place) {
+      const p = place.inner, s = g.i;
+      s.root.visible = !!p; g.iSrc = null;
+      if (!p) return;
+      const r = 3 / 4, h = Math.min(H_IN, (2.5 / 12 * 14.8 - 0.7) / r), w = h * r;
+      g.iSrc = p.tex;
+      s.art.userData.id = p.id; s.art.userData.kind = "print";
+      dress(s, { w, h, y: Y_ART, map: imgTex(p.tex), lab: labelTex(name(p), `No. ${p.no} · ${p.soldOut ? t("sold") : fmt(p.price)}`), sold: p.soldOut, lampW: 1.8, lampH: 2.8 });
+    }
 
     function placeGroup(g, slotIdx) {
       const N = places.length, place = places[mod(slotIdx, N)], o = slotIdx * G;
-      if (g.slot !== slotIdx) {
-        if (!g.place || g.place !== place) { fillOuter(g, place); fillInner(g, place); g.place = place; }
-        g.slot = slotIdx;
-      }
-      const so = Math.sin(o), co = Math.cos(o), rotOut = o + Math.PI;
-      const base = (r, a) => [r * Math.sin(a), r * Math.cos(a)];
-      // dış duvar: lamba, eser, etiket, zemin ışığı (yerel z = odaya doğru)
-      // eser duvardan 10 cm önde: telefon grafik birimleri 3 cm farkı ayırt edemeyip duvarı eserin önüne çiziyordu
-      const [ox, oz] = base(R_OUT - 0.10, o);
-      const { w, h, y } = g.outerDims;
-      const nx = -so, nz = -co;                                    // odaya doğru normal
-      g.panel.style.transform = T3(ox, 1.8, oz) + ` rotateY(${rotOut}rad)`;
-      g.pool.style.transform = T3(ox + nx * 1.1, 0.02, oz + nz * 1.1) + ` rotateY(${rotOut}rad) rotateX(90deg)`;
+      if (g.slot === slotIdx && g.key) return;
+      if (g.place !== place || !g.key) { fillOuter(g, place); fillInner(g, place); g.place = place; g.key = 1; }
+      g.slot = slotIdx;
+      // dış duvar: duvardan 6 cm önde (düz yüzey eğri duvara kenarlarından girmesin), odaya bakar
+      const so = Math.sin(o), co = Math.cos(o);
+      const ro = R_OUT - 0.06;
+      g.o.root.position.set(ro * so, 0, ro * co); g.o.root.rotation.y = o + Math.PI;
+      g.pool.position.set((ro - 1.1) * so, 0.004, (ro - 1.1) * co); g.pool.rotation.y = o + Math.PI;
       // kolon
-      if (g.place.inner) {
-        const e = o + 0.04, [ix, iz] = base(R_IN + 0.10, e);
-        g.ipanel.style.transform = T3(ix, 1.8, iz) + ` rotateY(${e}rad)`;
-      }
-      g.wx = ox; g.wz = oz; g.ix = g.place.inner ? R_IN * Math.sin(o + 0.04) : null; g.iz = g.place.inner ? R_IN * Math.cos(o + 0.04) : null;
+      const e = o + 0.04, ri = R_IN + 0.02;
+      g.i.root.position.set(ri * Math.sin(e), 0, ri * Math.cos(e)); g.i.root.rotation.y = e;
+      g.wx = ro * so; g.wz = ro * co;
+      g.ix = place.inner ? R_IN * Math.sin(e) : null; g.iz = place.inner ? R_IN * Math.cos(e) : null;
     }
 
     const smooth = (a, b, x) => { const t2 = Math.max(0, Math.min(1, (x - a) / (b - a))); return t2 * t2 * (3 - 2 * t2); };
@@ -341,7 +527,7 @@
 
     function frame(now) {
       raf = 0;
-      if (!view.classList.contains("on") || !ring) return;
+      if (!view.classList.contains("on") || !renderer) return;
       now = now || performance.now();
       const dt = lastT ? Math.min(1 / 30, (now - lastT) / 1000) : 1 / 60; lastT = now;
       const n = walk;
@@ -377,46 +563,38 @@
         else { const e = Math.min(1, (now - intro.at) / 5000), f = Math.min(1, dt * (1 + 1.8 * e * e)); camPos = lerp3(camPos, pos, f); camLook = lerp3(camLook, look, f); }
       } else {
         if (!camPos) { camPos = pos; camLook = look; }
-        const f = Math.min(1, dt * (focus ? 2.2 : 2.8) * 1.0);
-        camPos = lerp3(camPos, pos, focus ? Math.min(1, dt * 3) : Math.min(1, dt * 20));
-        camLook = lerp3(camLook, look, focus ? Math.min(1, dt * 3) : Math.min(1, dt * 20));
+        const f = focus ? Math.min(1, dt * 3) : Math.min(1, dt * 20);
+        camPos = lerp3(camPos, pos, f);
+        camLook = lerp3(camLook, look, f);
       }
-      // kamera dönüşümü
-      const dx = camLook.x - camPos.x, dy = camLook.y - camPos.y, dz = camLook.z - camPos.z;
-      const yaw = Math.atan2(-dx, -dz), pitch = Math.atan2(dy, Math.hypot(dx, dz));
-      ring.style.transform = `translateZ(${P.toFixed(1)}px) rotateX(${pitch.toFixed(4)}rad) rotateY(${(-yaw).toFixed(4)}rad) translate3d(${px(-camPos.x)}px, ${px(camPos.y - EYE)}px, ${px(-camPos.z)}px)`;
+      fit();
+      camera.position.set(camPos.x, camPos.y, camPos.z);
+      camera.lookAt(camLook.x, camLook.y, camLook.z);
       // kolon: kamera kolonun içindeyken (açılış) görünmez, dışarı çıktıkça belirir
       const camR = Math.hypot(camPos.x, camPos.z);
-      ring.style.setProperty("--inner", smooth(R_IN + 0.2, R_IN + 1.8, camR).toFixed(3));
+      const inner = smooth(R_IN + 0.2, R_IN + 1.8, camR);
       // slot penceresi
       const y0 = Math.floor(a / G);
       groups.forEach((g, i) => placeGroup(g, y0 + WIN_A + i));
-      // görünürlük ve sis
-      const cy = Math.cos(yaw), sy = Math.sin(yaw);
-      const camSpace = (x, z) => { const X = x - camPos.x, Z = z - camPos.z; return { x: X * cy - Z * sy, z: X * sy + Z * cy }; };
-      const tanH = Math.tan(Math.atan(Math.tan((FOV_V / 2) * Math.PI / 180) * stage.clientWidth / Math.max(1, stage.clientHeight)) + 0.35);
-      for (const s of segs) {
-        const p2 = camSpace(s.r * Math.sin(s.a), s.r * Math.cos(s.a));
-        const vis = p2.z < 0.6 && Math.abs(p2.x) < -p2.z * tanH + 1.2;
-        if (vis !== s.vis) { s.d.style.display = vis ? "" : "none"; s.vis = vis; }
-        if (vis) s.d.style.setProperty("--haze", fog(Math.hypot(p2.x, p2.z)));
-      }
-      // kameranın arkasında ya da görüş dışında kalan eserleri hiç çizme (yakında kalanlar ekranı aşan dev çizimler
-      // üretip telefonlarda bozulmaya yol açıyordu); görünmeyen videoları duraklat
-      const seen = (x, z) => { const p2 = camSpace(x, z); return p2.z < -0.35 && Math.abs(p2.x) < -p2.z * tanH + 1.6; };
-      const show = (els, on) => { for (const el of els) { const v = on ? "" : "hidden"; if (el.style.visibility !== v) el.style.visibility = v; } };
+      for (const m of innerMats) m.opacity = inner;
       for (const g of groups) {
-        const vo = seen(g.wx, g.wz);
-        show([g.panel, g.pool], vo);
-        const vid = g.art.querySelector("video");
-        if (vid) { if (vo && vid.paused) vid.play().catch(() => {}); else if (!vo && !vid.paused) vid.pause(); }
-        if (vo) { const hz = fog(Math.hypot(g.wx - camPos.x, g.wz - camPos.z)); g.art.style.setProperty("--haze", hz); g.label.style.setProperty("--haze", hz); }
-        if (g.ix != null) {
-          const vi = seen(g.ix, g.iz);
-          show([g.ipanel], vi);
-          if (vi) { const hz2 = fog(Math.hypot(g.ix - camPos.x, g.iz - camPos.z)); g.iart.style.setProperty("--haze", hz2); g.ilabel.style.setProperty("--haze", hz2); }
-        }
+        const s = g.i;
+        s.art.material.opacity = s.label.material.opacity = s.dot.material.opacity = inner;
+        s.lamp.material.opacity = 0.75 * inner; s.shadow.material.opacity = 0.6 * inner;
+        s.root.visible = !!g.place.inner && inner > 0.01;
       }
+      // görünmeyen videoları duraklat
+      const yaw = Math.atan2(-(camLook.x - camPos.x), -(camLook.z - camPos.z));
+      const cy = Math.cos(yaw), sy = Math.sin(yaw);
+      const tanH = Math.tan(Math.atan(Math.tan((FOV_V / 2) * Math.PI / 180) * camera.aspect) + 0.35);
+      const seen = (x, z) => { const X = x - camPos.x, Z = z - camPos.z, px2 = X * cy - Z * sy, pz = X * sy + Z * cy; return pz < -0.35 && Math.abs(px2) < -pz * tanH + 1.6; };
+      const playing = new Set();
+      for (const g of groups) if (g.vid && seen(g.wx, g.wz)) playing.add(g.vid);
+      for (const { v } of vidCache.values()) {
+        if (playing.has(v)) { if (v.paused) v.play().catch(() => {}); }
+        else if (!v.paused) v.pause();
+      }
+      renderer.render(scene, camera);
       // salon başlığı: önünden geçilen salon
       const N = places.length;
       const cur = places[mod(Math.round((a + 0.25) / G), N)];
@@ -432,8 +610,7 @@
       }
       loop();
     }
-    let curCol = -1, landAt = null, ioDone = false, lastY0 = null;
-    const fog = (d) => Math.max(0, Math.min(0.92, (d - FOG_NEAR) / (FOG_FAR - FOG_NEAR))).toFixed(3);
+    let curCol = -1, landAt = null, ioDone = false;
     function loop() { if (!raf) raf = requestAnimationFrame(frame); }
 
     function setCaption(cat) {
@@ -470,6 +647,19 @@
       walk.target = r * G - 0.3; walk.moved = performance.now();
     }
 
+    // ekrandaki bir noktada hangi eser var
+    const v2 = new THREE.Vector2();
+    function pick(clientX, clientY) {
+      if (!renderer) return null;
+      const r = renderer.domElement.getBoundingClientRect();
+      if (clientX < r.left || clientX > r.right || clientY < r.top || clientY > r.bottom) return null;
+      v2.set(((clientX - r.left) / r.width) * 2 - 1, -(((clientY - r.top) / r.height) * 2 - 1));
+      ray.setFromCamera(v2, camera);
+      const vis = hitList.filter((m) => m.parent.visible && m.visible);
+      const hit = ray.intersectObjects(vis, false)[0];
+      return hit ? hit.object : null;
+    }
+
     // ---- etkileşim (orijinaldeki oranlarla)
     view.addEventListener("wheel", (e) => {
       e.preventDefault();
@@ -483,33 +673,38 @@
     });
     view.addEventListener("pointermove", (e) => {
       const r = view.getBoundingClientRect();
-      ptr.x = ((e.clientX - r.left) / r.width) * 2 - 1; ptr.y = -(((e.clientY - r.top) / r.height) * 2 - 1);
-      if (!drag || drag.id !== e.pointerId) return;
+      if (e.pointerType === "mouse") { ptr.x = ((e.clientX - r.left) / r.width) * 2 - 1; ptr.y = -(((e.clientY - r.top) / r.height) * 2 - 1); }
+      if (!drag || drag.id !== e.pointerId) {
+        if (e.pointerType === "mouse" && !e.buttons) { const m = pick(e.clientX, e.clientY); view.classList.toggle("over-art", !!(m && (m.userData.id || m.userData.kind === "plaque"))); }
+        return;
+      }
       const nx = e.clientX - drag.x, ny = e.clientY - drag.y, l = Math.abs(nx) >= Math.abs(ny) ? nx : ny;
       if (Math.abs(l) > 3) { dragged = true; view.classList.add("dragging"); walk.moved = performance.now(); }
       walk.target -= 0.0022 * l;
       const dtm = Math.max(1, e.timeStamp - drag.t); drag.v = 0.6 * drag.v + (l / dtm) * 0.4;
       drag.t = e.timeStamp; drag.x = e.clientX; drag.y = e.clientY;
     });
-    view.addEventListener("pointerup", (e) => {
+    const endDrag = (e) => {
       if (!drag || drag.id !== e.pointerId) return;
       const d = drag; drag = null; view.classList.remove("dragging");
       if (dragged && !(e.timeStamp - d.t > 80)) { walk.target -= 220 * Math.max(-3, Math.min(3, d.v)) * 0.0022; walk.moved = performance.now(); }
-    });
-    view.addEventListener("pointerleave", () => { ptr.x = 0; ptr.y = 0; });
+    };
+    view.addEventListener("pointerup", endDrag);
+    view.addEventListener("pointercancel", endDrag);
+    view.addEventListener("pointerleave", () => { ptr.x = 0; ptr.y = 0; view.classList.remove("over-art"); });
     view.addEventListener("click", (e) => {
       if (dragged) return;
-      const room = e.target.closest("[data-room]");
-      if (room) return go({ mode: "liste", cat: room.dataset.room });
-      const art = e.target.closest(".rt-art");
-      if (!art) { focus = null; return; }
-      // ilk tıklama: yakından bak · ikinci tıklama: aç
-      if (focus && focus.el === art) { if (art.dataset.id) go({ pid: art.dataset.id }); return; }
-      const g = groups.find((x) => x.art === art || x.iart === art);
-      if (!g) return;
-      const inner = g.iart === art, o = g.slot * G + (inner ? 0.04 : 0);
+      if (e.target.closest("button, a")) return;
+      const m = pick(e.clientX, e.clientY);
+      if (!m) { focus = null; return; }
+      const u = m.userData, g = u.g;
+      if (u.kind === "plaque" && !u.inner) return go({ mode: "liste", cat: u.cat });
+      if (u.kind === "logo") return;
+      // ilk dokunuş: yakından bak · ikinci dokunuş: aç
+      if (focus && focus.mesh === m && focus.slot === g.slot) { if (u.id) go({ pid: u.id }); return; }
+      const inner = !!u.inner, o = g.slot * G + (inner ? 0.04 : 0);
       const r = inner ? R_IN : R_OUT, nx = inner ? Math.sin(o) : -Math.sin(o), nz = inner ? Math.cos(o) : -Math.cos(o);
-      focus = { el: art, x: r * Math.sin(o), y: Y_ART, z: r * Math.cos(o), nx, nz, at: performance.now() };
+      focus = { mesh: m, slot: g.slot, id: u.id, x: r * Math.sin(o), y: Y_ART, z: r * Math.cos(o), nx, nz, at: performance.now() };
       walk.moved = 0;
       walk.target = walk.at;                       // yürüyüşü durdur: duvar bölümü yerinde kalsın
     });
@@ -526,11 +721,15 @@
       if (hint) hint.textContent = isPhone() ? t("sergi.hintTouch") : t("sergi.hint");
       fit(); loop();
     });
+    // sekme arka plana geçince videolar dursun
+    document.addEventListener("visibilitychange", () => { if (document.hidden) for (const { v } of vidCache.values()) v.pause(); });
 
     return {
-      build: () => { if (built !== lang || !ring) build(); fit(); gotoRoom(state.cat); loop(); },
+      build: () => { if (built !== lang || !renderer) build(); fit(); gotoRoom(state.cat); loop(); },
       loop,
-      isCentered: (id) => !!(focus && focus.el && focus.el.dataset.id === id),
+      isCentered: (id) => !!(focus && focus.id === id),
+      // imleç etiketi için: bu noktadaki ürün
+      hitId: (x, y) => { const m = view.classList.contains("on") ? pick(x, y) : null; return m && m.userData.id ? m.userData.id : null; },
       refresh: loop,
     };
   })();
@@ -778,11 +977,16 @@
     addEventListener("pointermove", (e) => {
       if (state.pid || e.buttons) return hide();
       const hit = document.elementFromPoint(e.clientX, e.clientY);
-      const art = hit && hit.closest(".view-sergi .rt-art[data-id], .view-ip .sheet");
-      if (!art || !art.closest(".view.on") || (art.classList.contains("rt-art") && !art.dataset.id)) return hide();
       let txt;
-      if (art.classList.contains("rt-art")) txt = Gallery.isCentered(art.dataset.id) ? t("tip.open") : t("tip.closer");
-      else txt = art.classList.contains("center") ? t("tip.open") : t("tip.closer");
+      if (hit && hit.tagName === "CANVAS" && hit.closest("#viewSergi.on")) {
+        const id = Gallery.hitId(e.clientX, e.clientY);
+        if (!id) return hide();
+        txt = Gallery.isCentered(id) ? t("tip.open") : t("tip.closer");
+      } else {
+        const art = hit && hit.closest(".view-ip .sheet");
+        if (!art || !art.closest(".view.on")) return hide();
+        txt = art.classList.contains("center") ? t("tip.open") : t("tip.closer");
+      }
       label.textContent = txt;
       el.style.transform = `translate(${e.clientX + 16}px, ${e.clientY + 20}px)`;
       el.classList.add("on");

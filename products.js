@@ -52,6 +52,7 @@ const PRODUCTS = RAW_PRODUCTS.map(([id, img, title, price], i) => {
     price, soldOut, cat: cat.id,
     img: CDN + "pictures_mid/duqhann_" + img,
     imgL: CDN + "pictures_large/duqhann_" + img,
+    tex: "assets/urunler/" + id + ".jpg",
     shopier: "https://www.shopier.com/duqhann/" + id,
   };
 });
