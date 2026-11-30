@@ -8,7 +8,7 @@
       "nav.exhibit": "Sergi", "nav.shop": "Koleksiyon", "nav.story": "Hikâye",
       "mode.sergi": "Sergi", "mode.ip": "İp", "mode.liste": "Liste",
       "sergi.walking": "Şu an gezdiğiniz salon", "sergi.enter": "Koleksiyonu listele",
-      "sergi.hint": "Kaydır ya da sürükle, salonda yürü · Yakından bakmak için esere tıkla",
+      "sergi.hint": "Kaydır ya da sürükle, salonda yürü · Yakından bakmak için esere tıkla", "sergi.hintTouch": "Ürünler arasında gezinmek için kaydırın · Açmak için dokunun",
       "ip.all": "Tüm salonlar", "ip.hint": "Ortadaki parçaya dokun, incele",
       "ip.lead": "El baskı kumaşlar baskıdan sonra güneşte ipe asılarak kurutulur. Biz de onları size öyle gösteriyoruz.",
       "list.hideSold": "Satılanları gizle",
@@ -30,7 +30,7 @@
       "nav.exhibit": "Exhibition", "nav.shop": "Collection", "nav.story": "Story",
       "mode.sergi": "Gallery", "mode.ip": "Line", "mode.liste": "List",
       "sergi.walking": "You are walking through", "sergi.enter": "View as list",
-      "sergi.hint": "Scroll or drag to walk the room · Click a piece to look closer",
+      "sergi.hint": "Scroll or drag to walk the room · Click a piece to look closer", "sergi.hintTouch": "Swipe to move between pieces · Tap to open",
       "ip.all": "All rooms", "ip.hint": "Tap the middle piece to view",
       "ip.lead": "After printing, block-printed fabric is hung on lines to dry in the sun. So that is how we show it to you.",
       "list.hideSold": "Hide sold pieces",
@@ -171,7 +171,32 @@
       const rooms = new Set(out.filter((p) => p.outer.kind === "media").map((p) => p.col)).size;
       return { even, left, rooms };
     }
+    // Telefon (dikey dar ekran): kamera sağ duvara dönük durur, ürünler o duvarda tek tek ve büyük görünür.
+    // Kolon kameranın arkasında kalacağından telefonda bütün ürünler tek duvara dizilir.
+    const isPhone = () => innerWidth < 760 && innerHeight > innerWidth;
+    const LOOK_M = 0.05;                              // telefonda bakış: duvarda ne kadar ileri (rad)
+    const phoneAt = (k) => k * G - LOOK_M;            // k. slottaki eser ekranın ortasındayken kamera açısı
+    const snapPhone = (a) => phoneAt(Math.round((a + LOOK_M) / G));
+    function layoutPhone() {
+      const media = (typeof MEDIA !== "undefined" ? MEDIA : []).slice();
+      const out = [];
+      CATEGORIES.forEach((c, ci) => {
+        const pool = itemsFor(c.id).slice();
+        if (!pool.length) return;
+        out.push({ col: ci, outer: { kind: "plaque", cat: c }, inner: null });
+        let slot = 1;
+        while (pool.length) {
+          const outer = media.length && slot % 7 === 3 ? { kind: "media", m: media.shift() } : { kind: "print", p: pool.shift() };
+          out.push({ col: ci, outer, inner: null });
+          slot++;
+        }
+      });
+      while (media.length) out.push({ col: CATEGORIES.length - 1, outer: { kind: "media", m: media.shift() }, inner: null });
+      out.push({ col: out.length ? out[0].col : 0, outer: { kind: "logo" }, inner: null });
+      return out;
+    }
     function buildPlaces() {
+      if (isPhone()) return layoutPhone();
       let best = null, bestKey = -1;
       const consider = (pre, logo) => {
         const r = layoutPlaces(pre, logo), s = scorePlaces(r);
@@ -227,7 +252,10 @@
       }
       const sold = PRODUCTS.filter((p) => p.soldOut).length;
       $("#introOverlay").innerHTML = `<div class="eyebrow">${t("introEyebrow")}</div><h2>${t("introTitle")}</h2><p>${t("introText")}</p><div class="count">${t("introCount")(PRODUCTS.length, sold)}</div>`;
-      built = lang; lastY0 = null;
+      built = lang; lastY0 = null; builtPhone = isPhone();
+      if (builtPhone) { walk.at = walk.target = phoneAt(-1); }
+      const hint = document.querySelector("#viewSergi .hint");
+      if (hint) hint.textContent = builtPhone ? t("sergi.hintTouch") : t("sergi.hint");
       bound = [];
       fit();
       loop();
@@ -349,7 +377,7 @@
         n.at = intro.from + (intro.to - intro.from) * (1 - Math.pow(1 - e, 3));
         if (e >= 1 || n.moved > intro.at) { intro.phase = "done"; n.target = n.moved > intro.at ? n.at + (n.target - intro.to) : intro.to; }
       } else {
-        if (!focus && !state.pid) n.target += DRIFT * dt;
+        if (!focus && !state.pid && !builtPhone) n.target += DRIFT * dt;
         n.at += (n.target - n.at) * Math.min(1, 2.4 * dt);
       }
       const a = n.at;
@@ -357,6 +385,7 @@
       let pos = { x: R_CAM * Math.sin(a), y: EYE + bob, z: R_CAM * Math.cos(a) };
       const c = a + LOOK + 0.25 * ptr.x;
       let look = { x: R_CAM * Math.sin(c), y: 1.5 + 0.25 * ptr.y, z: R_CAM * Math.cos(c) };
+      if (builtPhone) { const cm = a + LOOK_M; look = { x: (R_OUT - 0.03) * Math.sin(cm), y: 1.52, z: (R_OUT - 0.03) * Math.cos(cm) }; }
       if (focus) {                                     // "yakından bak": eserin 2.2 m önüne geç
         look = { x: focus.x, y: focus.y - 0.3, z: focus.z };
         pos = { x: focus.x + focus.nx * 2.2, y: focus.y, z: focus.z + focus.nz * 2.2 };
@@ -414,7 +443,7 @@
       }
       loop();
     }
-    let curCol = -1, landAt = null, ioDone = false, lastY0 = null;
+    let curCol = -1, landAt = null, ioDone = false, lastY0 = null, builtPhone = null;
     const fog = (d) => Math.max(0, Math.min(0.92, (d - FOG_NEAR) / (FOG_FAR - FOG_NEAR))).toFixed(3);
     function loop() { if (!raf) raf = requestAnimationFrame(frame); }
 
@@ -443,13 +472,13 @@
       const N = places.length, cur = Math.round(walk.target / G);
       let best = null;
       for (let k = cur - N; k <= cur + N; k++) { const pl = places[mod(k, N)]; if (pl.col === ci && pl.outer.kind === "plaque" && (best == null || Math.abs(k - cur) < Math.abs(best - cur))) best = k; }
-      if (best != null) { walk.target = best * G - 0.3; walk.moved = performance.now(); if (intro.phase !== "done") { intro.phase = "done"; } }
+      if (best != null) { walk.target = builtPhone ? phoneAt(best) : best * G - 0.3; walk.moved = performance.now(); if (intro.phase !== "done") { intro.phase = "done"; } }
     }
     function stepRoom(dir) {
       const N = places.length; let r = Math.round((walk.target + 0.3) / G); const c0 = places[mod(r, N)].col;
       if (dir > 0) { while (places[mod(r, N)].col === c0) r++; }
       else { while (places[mod(r, N)].col === c0) r--; const c1 = places[mod(r, N)].col; while (places[mod(r - 1, N)].col === c1) r--; }
-      walk.target = r * G - 0.3; walk.moved = performance.now();
+      walk.target = builtPhone ? phoneAt(r) : r * G - 0.3; walk.moved = performance.now();
     }
 
     // ---- etkileşim (orijinaldeki oranlarla)
@@ -469,14 +498,16 @@
       if (!drag || drag.id !== e.pointerId) return;
       const nx = e.clientX - drag.x, ny = e.clientY - drag.y, l = Math.abs(nx) >= Math.abs(ny) ? nx : ny;
       if (Math.abs(l) > 3) { dragged = true; view.classList.add("dragging"); walk.moved = performance.now(); }
-      walk.target -= 0.0022 * l;
+      walk.target -= (builtPhone ? 0.00055 : 0.0022) * l;
       const dtm = Math.max(1, e.timeStamp - drag.t); drag.v = 0.6 * drag.v + (l / dtm) * 0.4;
       drag.t = e.timeStamp; drag.x = e.clientX; drag.y = e.clientY;
     });
     view.addEventListener("pointerup", (e) => {
       if (!drag || drag.id !== e.pointerId) return;
       const d = drag; drag = null; view.classList.remove("dragging");
-      if (dragged && !(e.timeStamp - d.t > 80)) { walk.target -= 220 * Math.max(-3, Math.min(3, d.v)) * 0.0022; walk.moved = performance.now(); }
+      if (builtPhone) {
+        if (dragged) { walk.target = snapPhone(walk.target - 120 * Math.max(-3, Math.min(3, d.v)) * 0.00055); walk.moved = performance.now(); }
+      } else if (dragged && !(e.timeStamp - d.t > 80)) { walk.target -= 220 * Math.max(-3, Math.min(3, d.v)) * 0.0022; walk.moved = performance.now(); }
     });
     view.addEventListener("pointerleave", () => { ptr.x = 0; ptr.y = 0; });
     view.addEventListener("click", (e) => {
@@ -485,6 +516,7 @@
       if (room) return go({ mode: "liste", cat: room.dataset.room });
       const art = e.target.closest(".rt-art");
       if (!art) { focus = null; return; }
+      if (builtPhone) { if (art.dataset.id) go({ pid: art.dataset.id }); return; }
       // ilk tıklama: yakından bak · ikinci tıklama: aç
       if (focus && focus.el === art) { if (art.dataset.id) go({ pid: art.dataset.id }); return; }
       const g = groups.find((x) => x.art === art || x.iart === art);
@@ -503,10 +535,13 @@
     });
     $("#prevBtn").onclick = () => stepRoom(-1);
     $("#nextBtn").onclick = () => stepRoom(1);
-    addEventListener("resize", () => { fit(); loop(); });
+    addEventListener("resize", () => {
+      if (ring && builtPhone !== null && builtPhone !== isPhone() && view.classList.contains("on")) { build(); gotoRoom(state.cat); }
+      fit(); loop();
+    });
 
     return {
-      build: () => { if (built !== lang || !ring) build(); fit(); gotoRoom(state.cat); loop(); },
+      build: () => { if (built !== lang || !ring || builtPhone !== isPhone()) build(); fit(); gotoRoom(state.cat); loop(); },
       loop,
       isCentered: (id) => !!(focus && focus.el && focus.el.dataset.id === id),
       refresh: loop,
