@@ -446,7 +446,11 @@
       if (!renderer) return;
       const w = Math.max(1, stage.clientWidth), h = Math.max(1, stage.clientHeight || innerHeight - top);
       const k = w + "x" + h;
-      if (k !== size) { size = k; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+      if (k !== size) { size = k; renderer.setSize(w, h, false); camera.aspect = w / h;
+        // dik ekranda dikey 62° yatayda çok dar kalıyor, sol kolon kadraja girmiyor: yatay açı en az 56° olsun
+        const hf = 64 * Math.PI / 180;
+        camera.fov = Math.min(95, Math.max(FOV_V, 2 * Math.atan(Math.tan(hf / 2) / camera.aspect) * 180 / Math.PI));
+        camera.updateProjectionMatrix(); }
     }
 
     // eser boyutu (metre) — ürün fotoğrafları 3:4
@@ -550,10 +554,12 @@
       const bob = 0.012 * Math.sin(1.4 * now / 1000);
       let pos = { x: R_CAM * Math.sin(a), y: EYE + bob, z: R_CAM * Math.cos(a) };
       const c = a + LOOK + 0.25 * ptr.x;
-      let look = { x: R_CAM * Math.sin(c), y: 1.5 + 0.25 * ptr.y, z: R_CAM * Math.cos(c) };
+      // dik ekranda bakış kolona doğru biraz döner; böylece hem dış duvar hem kolon görünür
+      const RL = camera.aspect < 1 ? 8.85 : R_CAM;
+      let look = { x: RL * Math.sin(c), y: 1.5 + 0.25 * ptr.y, z: RL * Math.cos(c) };
       if (focus) {                                     // "yakından bak": eserin 2.2 m önüne geç
         // dikey telefonda biraz daha geride durup eseri salon yazısının üstünde, ekranın üst yarısında gösterir
-        const ph = isPhone(), fd = ph ? 3.4 : 2.2, fy = ph ? 0.62 : 0.3;
+        const ph = isPhone(), fd = ph ? 2.0 : 2.2, fy = ph ? 0.3 : 0.3;
         look = { x: focus.x, y: focus.y - fy, z: focus.z };
         pos = { x: focus.x + focus.nx * fd, y: focus.y, z: focus.z + focus.nz * fd };
       }
@@ -588,7 +594,7 @@
       // görünmeyen videoları duraklat
       const yaw = Math.atan2(-(camLook.x - camPos.x), -(camLook.z - camPos.z));
       const cy = Math.cos(yaw), sy = Math.sin(yaw);
-      const tanH = Math.tan(Math.atan(Math.tan((FOV_V / 2) * Math.PI / 180) * camera.aspect) + 0.35);
+      const tanH = Math.tan(Math.atan(Math.tan((camera.fov / 2) * Math.PI / 180) * camera.aspect) + 0.35);
       const seen = (x, z) => { const X = x - camPos.x, Z = z - camPos.z, px2 = X * cy - Z * sy, pz = X * sy + Z * cy; return pz < -0.35 && Math.abs(px2) < -pz * tanH + 1.6; };
       const playing = new Set();
       for (const g of groups) if (g.vid && seen(g.wx, g.wz)) playing.add(g.vid);
