@@ -424,11 +424,21 @@
         if (vis !== s.vis) { s.d.style.display = vis ? "" : "none"; s.vis = vis; }
         if (vis) s.d.style.setProperty("--haze", fog(Math.hypot(p2.x, p2.z)));
       }
+      // kameranın arkasında ya da görüş dışında kalan eserleri hiç çizme (yakında kalanlar ekranı aşan dev çizimler
+      // üretip telefonlarda bozulmaya yol açıyordu); görünmeyen videoları duraklat
+      const seen = (x, z) => { const p2 = camSpace(x, z); return p2.z < -0.35 && Math.abs(p2.x) < -p2.z * tanH + 1.6; };
+      const show = (els, on) => { for (const el of els) { const v = on ? "" : "hidden"; if (el.style.visibility !== v) el.style.visibility = v; } };
       for (const g of groups) {
-        const d1 = Math.hypot(g.wx - camPos.x, g.wz - camPos.z).toFixed(2);
-        const hz = fog(+d1);
-        g.art.style.setProperty("--haze", hz); g.label.style.setProperty("--haze", hz);
-        if (g.ix != null) { const hz2 = fog(Math.hypot(g.ix - camPos.x, g.iz - camPos.z)); g.iart.style.setProperty("--haze", hz2); g.ilabel.style.setProperty("--haze", hz2); }
+        const vo = seen(g.wx, g.wz);
+        show([g.art, g.label, g.lamp, g.pool], vo);
+        const vid = g.art.querySelector("video");
+        if (vid) { if (vo && vid.paused) vid.play().catch(() => {}); else if (!vo && !vid.paused) vid.pause(); }
+        if (vo) { const hz = fog(Math.hypot(g.wx - camPos.x, g.wz - camPos.z)); g.art.style.setProperty("--haze", hz); g.label.style.setProperty("--haze", hz); }
+        if (g.ix != null) {
+          const vi = seen(g.ix, g.iz);
+          show([g.iart, g.ilabel, g.ilamp], vi);
+          if (vi) { const hz2 = fog(Math.hypot(g.ix - camPos.x, g.iz - camPos.z)); g.iart.style.setProperty("--haze", hz2); g.ilabel.style.setProperty("--haze", hz2); }
+        }
       }
       // salon başlığı: önünden geçilen salon
       const N = places.length;
