@@ -8,7 +8,7 @@
       "nav.exhibit": "Sergi", "nav.shop": "Koleksiyon", "nav.story": "Hikâye",
       "mode.sergi": "Sergi", "mode.ip": "İp", "mode.liste": "Liste",
       "sergi.walking": "Şu an gezdiğiniz salon", "sergi.enter": "Koleksiyonu listele",
-      "sergi.hint": "Kaydır ya da sürükle, salonda yürü · Yakından bakmak için esere tıkla", "sergi.hintTouch": "Kaydırarak salonda yürü · Yakından bakmak için esere dokun",
+      "sergi.hint": "Kaydır ya da sürükle, salonda yürü · Yakından bakmak için esere tıkla", "sergi.hintTouch": "Kaydırarak salonda yürü · Yakından bakmak için esere dokun", "theme.night": "Gece modu", "theme.day": "Gündüz modu",
       "ip.all": "Tüm salonlar", "ip.hint": "Ortadaki parçaya dokun, incele",
       "ip.lead": "El baskı kumaşlar baskıdan sonra güneşte ipe asılarak kurutulur. Biz de onları size öyle gösteriyoruz.",
       "list.hideSold": "Satılanları gizle",
@@ -30,7 +30,7 @@
       "nav.exhibit": "Exhibition", "nav.shop": "Collection", "nav.story": "Story",
       "mode.sergi": "Gallery", "mode.ip": "Line", "mode.liste": "List",
       "sergi.walking": "You are walking through", "sergi.enter": "View as list",
-      "sergi.hint": "Scroll or drag to walk the room · Click a piece to look closer", "sergi.hintTouch": "Swipe to walk round · Tap a piece to look closer",
+      "sergi.hint": "Scroll or drag to walk the room · Click a piece to look closer", "sergi.hintTouch": "Swipe to walk round · Tap a piece to look closer", "theme.night": "Night mode", "theme.day": "Day mode",
       "ip.all": "All rooms", "ip.hint": "Tap the middle piece to view",
       "ip.lead": "After printing, block-printed fabric is hung on lines to dry in the sun. So that is how we show it to you.",
       "list.hideSold": "Hide sold pieces",
@@ -250,6 +250,21 @@
       x.filter = "blur(14px)"; x.fillStyle = "rgba(40,30,15,.55)"; x.fillRect(30, 26, 68, 80);
       return texFrom(c);
     }
+    // gündüz: kraft kâğıt; gece: Shutabug'ın gece görünümü gibi koyu zemin ve tavan, loş ışıkta açık renk duvarlar
+    const SCHEMES = {
+      light: { bg: "#EFE5D4", floor: "#D3C0A2", base: "#D6C4A6", wallOut: ["#F2E8D8", "#EFE4D2", "#E6D8C0"], wallIn: ["#ECE1CE", "#E9DDC8", "#E0D1B7"] },
+      dark: { bg: "#1B1714", floor: "#2A231D", base: "#3A3129", wallOut: ["#E4D8C4", "#DED1BB", "#CFBFA4"], wallIn: ["#D9CCB6", "#D3C5AD", "#C6B598"] },
+    };
+    const scheme = () => SCHEMES[document.documentElement.dataset.theme === "dark" ? "dark" : "light"];
+    const mats = {};
+    function applyTheme() {
+      if (!renderer) return;
+      const c = scheme();
+      renderer.setClearColor(c.bg); scene.background.set(c.bg); scene.fog.color.set(c.bg);
+      mats.floor.color.set(c.floor); mats.base.color.set(c.base); mats.ibase.color.set(c.base);
+      for (const [m, w] of [[mats.outer, c.wallOut], [mats.inner, c.wallIn]]) { m.map.dispose(); m.map = wallTex(...w); m.needsUpdate = true; }
+      loop();
+    }
     function wallTex(top, mid, bot) {
       const c = canvas(4, 256), x = c.getContext("2d");
       const g = x.createLinearGradient(0, 0, 0, 256);
@@ -384,28 +399,28 @@
         renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
       } catch (e) { glFailed = true; return false; }
       renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
-      renderer.setClearColor(COL.bg);
+      renderer.setClearColor(scheme().bg);
       Object.assign(renderer.domElement.style, { position: "absolute", left: "0", top: "0", width: "100%", height: "100%", display: "block" });
       aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
       scene = new THREE.Scene();
-      scene.background = new THREE.Color(COL.bg);
-      scene.fog = new THREE.Fog(COL.bg, FOG_NEAR, FOG_FAR);
+      scene.background = new THREE.Color(scheme().bg);
+      scene.fog = new THREE.Fog(scheme().bg, FOG_NEAR, FOG_FAR);
       camera = new THREE.PerspectiveCamera(FOV_V, 1, 0.1, 60);
       ray = new THREE.Raycaster();
       const basic = (o) => new THREE.MeshBasicMaterial(o);
       // zemin
-      const floor = new THREE.Mesh(new THREE.RingGeometry(7.2, 12.2, 160, 1), basic({ color: COL.floor }));
+      const floor = new THREE.Mesh(new THREE.RingGeometry(7.2, 12.2, 160, 1), (mats.floor = basic({ color: scheme().floor })));
       floor.rotation.x = -Math.PI / 2; scene.add(floor);
       // dış duvar ve süpürgelik
-      const outer = new THREE.Mesh(new THREE.CylinderGeometry(R_OUT, R_OUT, WALL_H, 160, 1, true), basic({ map: wallTex("#F2E8D8", "#EFE4D2", "#E6D8C0"), side: THREE.BackSide }));
+      const outer = new THREE.Mesh(new THREE.CylinderGeometry(R_OUT, R_OUT, WALL_H, 160, 1, true), (mats.outer = basic({ map: wallTex(...scheme().wallOut), side: THREE.BackSide })));
       outer.position.y = WALL_H / 2; scene.add(outer);
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(R_OUT - 0.01, R_OUT - 0.01, 0.088, 160, 1, true), basic({ color: COL.base, side: THREE.BackSide }));
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(R_OUT - 0.01, R_OUT - 0.01, 0.088, 160, 1, true), (mats.base = basic({ color: scheme().base, side: THREE.BackSide })));
       base.position.y = 0.044; scene.add(base);
       // iç kolon: kamera kolonun içindeyken (açılış) görünmez, dışarı çıktıkça belirir
-      const inMat = basic({ map: wallTex("#ECE1CE", "#E9DDC8", "#E0D1B7"), transparent: true });
+      const inMat = mats.inner = basic({ map: wallTex(...scheme().wallIn), transparent: true });
       const inner = new THREE.Mesh(new THREE.CylinderGeometry(R_IN, R_IN, WALL_H, 120, 1, true), inMat);
       inner.position.y = WALL_H / 2; scene.add(inner);
-      const inBaseMat = basic({ color: COL.base, transparent: true });
+      const inBaseMat = mats.ibase = basic({ color: scheme().base, transparent: true });
       const ibase = new THREE.Mesh(new THREE.CylinderGeometry(R_IN + 0.01, R_IN + 0.01, 0.088, 120, 1, true), inBaseMat);
       ibase.position.y = 0.044; scene.add(ibase);
       innerMats = [inMat, inBaseMat];
@@ -689,11 +704,17 @@
       for (let k = cur - N; k <= cur + N; k++) { const pl = places[mod(k, N)]; if (pl.col === ci && pl.outer.kind === "plaque" && (best == null || Math.abs(k - cur) < Math.abs(best - cur))) best = k; }
       if (best != null) { walk.target = best * G - 0.3 * KG(); walk.moved = performance.now(); if (intro.phase !== "done") { intro.phase = "done"; } }
     }
-    function stepRoom(dir) {
-      const N = places.length; let r = Math.round((walk.target + 0.3 * KG()) / G); const c0 = places[mod(r, N)].col;
-      if (dir > 0) { while (places[mod(r, N)].col === c0) r++; }
-      else { while (places[mod(r, N)].col === c0) r--; const c1 = places[mod(r, N)].col; while (places[mod(r - 1, N)].col === c1) r--; }
-      walk.target = r * G - 0.3 * KG(); walk.moved = performance.now();
+    // oklar: her basışta bir önceki / sonraki ürün (salon panosu, video ve logo duvarı atlanır).
+    // Telefonda ürün ekranın ortasına (bakılan noktaya), masaüstünde sağ duvarda öne gelir.
+    function stepPiece(dir) {
+      const N = places.length; if (!N) return;
+      const off = phoneLayout ? PH.ahead / R_OUT : 0.3 * KG();
+      const isPiece = (pl) => pl.outer.kind === "print" || (!phoneLayout && !!pl.inner);
+      let r = Math.round((walk.target + off) / G);
+      for (let i = 0; i < N; i++) { r += dir; if (isPiece(places[mod(r, N)])) break; }
+      walk.target = r * G - off; walk.moved = performance.now();
+      if (intro.phase !== "done") intro.phase = "done";
+      loop();
     }
 
     // ekrandaki bir noktada hangi eser var
@@ -763,8 +784,8 @@
       if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === "ArrowUp") { walk.target += 2 * G; walk.moved = performance.now(); }
       if (e.key === "ArrowLeft") { walk.target -= 2 * G; walk.moved = performance.now(); }
     });
-    $("#prevBtn").onclick = () => stepRoom(-1);
-    $("#nextBtn").onclick = () => stepRoom(1);
+    $("#prevBtn").onclick = () => stepPiece(-1);
+    $("#nextBtn").onclick = () => stepPiece(1);
     addEventListener("resize", () => {
       const hint = document.querySelector("#viewSergi .hint");
       if (hint) hint.textContent = isPhone() ? t("sergi.hintTouch") : t("sergi.hint");
@@ -778,6 +799,7 @@
       loop,
       isCentered: (id) => !!(focus && focus.id === id),
       // imleç etiketi için: bu noktadaki ürün
+      applyTheme,
       hitId: (x, y) => { const m = view.classList.contains("on") ? pick(x, y) : null; return m && m.userData.id ? m.userData.id : null; },
       refresh: loop,
     };
@@ -1014,8 +1036,20 @@
     document.querySelectorAll("[data-lang]").forEach((b) => b.classList.toggle("on", b.dataset.lang === lang));
     document.title = lang === "tr" ? "duqhann — Kusursuz değil, benzersiz" : "duqhann — Not flawless, one of a kind";
     lastView = ""; render(); renderCart();
+    setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
   }
   document.querySelectorAll("[data-lang]").forEach((b) => b.onclick = () => { lang = b.dataset.lang; store.set("dq.lang", lang); applyLang(); });
+
+  // ---------- Gece modu: seçim cihazda saklanır (sayfa açılmadan index.html'deki küçük kod uygular) ----------
+  function setTheme(th) {
+    const root = document.documentElement;
+    if (th === "dark") root.dataset.theme = "dark"; else delete root.dataset.theme;
+    const dark = th === "dark", b = $("#themeBtn");
+    if (b) { b.setAttribute("aria-pressed", String(dark)); b.setAttribute("aria-label", dark ? t("theme.day") : t("theme.night")); b.title = b.getAttribute("aria-label"); }
+    const mc = document.querySelector('meta[name="theme-color"]'); if (mc) mc.content = dark ? "#1B1714" : "#F3EADB";
+    Gallery.applyTheme();
+  }
+  $("#themeBtn").onclick = () => { const th = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; store.set("dq.theme", th); setTheme(th); };
 
   // ---------- İmleç etiketi: normal imleç + yalnızca ürün üstünde küçük bir etiket ----------
   const Cursor = (() => {

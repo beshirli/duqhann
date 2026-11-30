@@ -1,0 +1,58 @@
+/* =========================================================
+   v7 — Gece modu
+   Gündüz: kraft kâğıt. Gece: sıcak mürekkep siyahı zemin, kâğıt renginde yazı,
+   koyu zeminde okunsun diye biraz açılmış mürdüm. Sergide Shutabug'ın gece görünümü gibi
+   koyu tavan ve zemin, loş ışıkta açık renk duvarlar (sahne renkleri app.js'de).
+   ========================================================= */
+
+/* ay / güneş düğmesi */
+.themebtn { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; color: var(--ink); }
+.themebtn svg { width: 19px; height: 19px; }
+.themebtn .sun { display: none; }
+:root[data-theme="dark"] .themebtn .moon { display: none; }
+:root[data-theme="dark"] .themebtn .sun { display: block; }
+@media (hover: hover) { .themebtn:hover { background: var(--brand-tint); } }
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1B1714;          /* mürekkep siyahı */
+  --wall: #26201B;
+  --wall-shade: #211C18;
+  --floor: #2A231D;
+  --kraft: #B8956A;
+  --kraft-soft: #3A3129;
+  --brand: #A8649A;       /* mürdüm — gece için açılmış */
+  --brand-hover: #B97AAB;
+  --brand-tint: #3A2535;
+  --ink: #EEE4D3;         /* kâğıt rengi yazı */
+  --ink-soft: #B3A28A;
+  --line: rgba(238, 228, 211, .14);
+  --card: #24201B;
+  --madder: #CF7085;
+}
+
+/* logolar koyu mürekkep baskısı: gecede kâğıt rengine çevrilir */
+:root[data-theme="dark"] .brand img,
+:root[data-theme="dark"] .press-logo { filter: invert(1) sepia(.35) brightness(.92); }
+
+/* çubuklar ve düğmeler */
+:root[data-theme="dark"] .salons button { border-color: #4A4036; }
+:root[data-theme="dark"] .lang { border-color: #4A4036; }
+:root[data-theme="dark"] .cursor { background: var(--brand); }
+:root[data-theme="dark"] .intro-overlay { background: color-mix(in srgb, #24201B 88%, transparent); border-color: #4A4036; }
+:root[data-theme="dark"] .overlay { background: rgba(27, 23, 20, .95); }
+:root[data-theme="dark"] .close,
+:root[data-theme="dark"] .close:hover { background: rgba(46, 40, 34, .92); color: var(--ink); box-shadow: 0 2px 8px -2px rgba(0, 0, 0, .6); }
+@media (hover: hover) { :root[data-theme="dark"] .close:hover { background: var(--brand); color: #fff4fb; } }
+
+/* sergi, ip, liste zeminleri */
+:root[data-theme="dark"] .view-sergi,
+:root[data-theme="dark"] .view-sergi .stage { background: var(--bg); }
+:root[data-theme="dark"] .view-ip { background: radial-gradient(80% 60% at 50% 30%, #2A241E 0%, var(--bg) 70%); }
+:root[data-theme="dark"] .card .ph { background: #2E2721; }
+:root[data-theme="dark"] .art img, :root[data-theme="dark"] .card img { background: #2E2721; }
+:root[data-theme="dark"] .progress { background: rgba(238, 228, 211, .2); }
+
+/* kaydırma çubukları */
+:root[data-theme="dark"] * { scrollbar-color: rgba(238, 228, 211, .25) transparent; }
+:root[data-theme="dark"] *::-webkit-scrollbar-thumb { background: rgba(238, 228, 211, .2); }
