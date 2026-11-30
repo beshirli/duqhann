@@ -101,3 +101,25 @@ body:has(#viewListe.on) .subbar { background: color-mix(in srgb, var(--bg) 90%, 
 .rt-art.is-logo { background: transparent; box-shadow: none; cursor: default; display: flex; flex-direction: column; align-items: center; }
 .rt-art.is-logo img { width: 78%; height: auto; object-fit: contain; opacity: .88; mix-blend-mode: multiply; }
 .rt-logo-s { margin-top: 18px; font-family: var(--serif); font-size: 26px; color: var(--ink); text-align: center; white-space: nowrap; }
+
+/* Kısa ekranlar (yatay telefon): ince üst menü, kategori düğmeleri sahnenin üstünde, sergi tüm yüksekliği kullanır */
+@media (max-height: 520px) {
+  :root { --top: 44px; }
+  .topbar { height: 44px; padding: 0 12px; gap: 14px; }
+  .brand .seal { width: 28px; height: 28px; }
+  .brand .wordmark { height: 18px; }
+  .mainnav { gap: 12px; font-size: 12px; }
+  .mainnav a[href*="instagram"] { display: none; }
+  .subbar { padding: 6px 12px; gap: 8px; }
+  .salons button { padding: 4px 9px; font-size: 10px; }
+  .modes { padding: 2px; }
+  .modes button { padding: 4px 10px; font-size: 10px; }
+  .view-sergi > .hint { display: none; }
+  .nav-arrows { right: 12px; bottom: 12px; gap: 6px; }
+  .nav-arrows button { width: 34px; height: 34px; }
+  .intro-overlay { top: calc(var(--top) + 52px); left: 14px; max-width: 330px; padding: 14px 18px 12px; }
+  .intro-overlay h2 { font-size: 30px; margin: 8px 0 6px; }
+  .intro-overlay p { display: none; }
+  .detail { gap: 18px; }
+  .d-media { height: min(70vh, 420px); }
+}

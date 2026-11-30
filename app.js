@@ -263,7 +263,9 @@
 
     // sahne, üstteki kategori düğmelerinin altından başlar; böylece görüntünün ortası düğmelerin altında kalmaz
     function fit() {
-      const sb = document.querySelector(".subbar");
+      // yatay telefon gibi kısa ekranlarda kategori düğmeleri sahnenin üstünde durur; sahne üst menünün hemen altından başlar
+      const short = innerHeight < 520;
+      const sb = document.querySelector(short ? ".topbar" : ".subbar");
       const top = sb ? Math.round(sb.getBoundingClientRect().bottom) : 0;
       stage.style.top = top + "px";
       const h = Math.max(200, innerHeight - top);
@@ -498,7 +500,7 @@
       if (!drag || drag.id !== e.pointerId) return;
       const nx = e.clientX - drag.x, ny = e.clientY - drag.y, l = Math.abs(nx) >= Math.abs(ny) ? nx : ny;
       if (Math.abs(l) > 3) { dragged = true; view.classList.add("dragging"); walk.moved = performance.now(); }
-      walk.target -= (builtPhone ? 0.00055 : 0.0022) * l;
+      walk.target -= (builtPhone ? 0.00055 : 0.0022 * (e.pointerType === "touch" ? 0.5 : 1)) * l;
       const dtm = Math.max(1, e.timeStamp - drag.t); drag.v = 0.6 * drag.v + (l / dtm) * 0.4;
       drag.t = e.timeStamp; drag.x = e.clientX; drag.y = e.clientY;
     });
@@ -507,7 +509,7 @@
       const d = drag; drag = null; view.classList.remove("dragging");
       if (builtPhone) {
         if (dragged) { walk.target = snapPhone(walk.target - 120 * Math.max(-3, Math.min(3, d.v)) * 0.00055); walk.moved = performance.now(); }
-      } else if (dragged && !(e.timeStamp - d.t > 80)) { walk.target -= 220 * Math.max(-3, Math.min(3, d.v)) * 0.0022; walk.moved = performance.now(); }
+      } else if (dragged && !(e.timeStamp - d.t > 80)) { walk.target -= 220 * Math.max(-3, Math.min(3, d.v)) * 0.0022 * (e.pointerType === "touch" ? 0.5 : 1); walk.moved = performance.now(); }
     });
     view.addEventListener("pointerleave", () => { ptr.x = 0; ptr.y = 0; });
     view.addEventListener("click", (e) => {
