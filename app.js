@@ -207,7 +207,7 @@
       segs = []; groups = [];
       // duvarlar: tam silindirler (dış 160, kolon 120 parça)
       const mk = (n, r, inner) => {
-        const w = 2 * Math.PI * r / n + 0.02;
+        const w = 2 * Math.PI * r / n + 0.004;
         for (let k = 0; k < n; k++) {
           const a = (k / n) * Math.PI * 2;
           const d = el("rt-wall " + (inner ? "rt-wall-in" : "rt-wall-out"));
@@ -222,10 +222,11 @@
       // 15 slot grubu — kamera ilerledikçe içerikleri ve konumları yeniden atanır
       for (let k = WIN_A; k <= WIN_B; k++) {
         const g = {
-          lamp: el("rt-lamp"), pool: el("rt-pool"), art: el("rt-art"), label: el("rt-label"),
-          ilamp: el("rt-lamp rt-lamp-in"), iart: el("rt-art rt-art-in"), ilabel: el("rt-label rt-label-in"),
+          panel: el("rt-panel"), pool: el("rt-pool"), art: el("rt-art"), label: el("rt-label"),
+          ipanel: el("rt-panel rt-panel-in"), iart: el("rt-art rt-art-in"), ilabel: el("rt-label rt-label-in"),
           slot: null,
         };
+        g.panel.append(g.art, g.label); g.ipanel.append(g.iart, g.ilabel);
         groups.push(g);
       }
       const sold = PRODUCTS.filter((p) => p.soldOut).length;
@@ -285,10 +286,18 @@
       g.art.style.marginLeft = px(-w / 2) + "px"; g.art.style.marginTop = px(-h / 2) + "px";
       g.label.innerHTML = lab; g.label.style.display = lab ? "" : "none";
       g.outerDims = { w, h, y };
+      layoutInPanel(g.art, g.label, w, h, y, PANEL.top);
+    }
+    // panel: duvardan 10 cm önde tek yüzey; arka planı spot ışığı, içinde eser ve etiketi
+    const PANEL = { w: 1.9, top: 3.3, topIn: 3.2 };
+    function layoutInPanel(art, label, w, h, y, top) {
+      const left = (PANEL.w - w) / 2;
+      Object.assign(art.style, { margin: "0", left: px(left) + "px", top: px(top - (y + h / 2)) + "px" });
+      Object.assign(label.style, { margin: "0", left: px(left) + "px", top: px(top - (y - h / 2 - 0.1)) + "px" });
     }
     function fillInner(g, place) {
       const p = place.inner;
-      g.iart.style.display = g.ilamp.style.display = g.ilabel.style.display = p ? "" : "none";
+      g.ipanel.style.display = p ? "" : "none";
       if (!p) return;
       const r = 3 / 4, h = Math.min(H_IN, (2.5 / 12 * 14.8 - 0.7) / r), w = h * r;
       g.iart.className = "rt rt-art rt-art-in";
@@ -298,6 +307,7 @@
       g.iart.style.marginLeft = px(-w / 2) + "px"; g.iart.style.marginTop = px(-h / 2) + "px";
       g.ilabel.innerHTML = `<b>${name(p)}</b>No. ${p.no} · ${p.soldOut ? t("sold") : fmt(p.price)}`;
       g.innerDims = { w, h };
+      layoutInPanel(g.iart, g.ilabel, w, h, Y_ART, PANEL.topIn);
     }
 
     // dünya noktası (metre, y yukarı) → CSS translate3d (piksel, y aşağı; göz hizası 0)
@@ -316,22 +326,12 @@
       const [ox, oz] = base(R_OUT - 0.10, o);
       const { w, h, y } = g.outerDims;
       const nx = -so, nz = -co;                                    // odaya doğru normal
-      g.lamp.style.transform = T3(ox - nx * 0.05, 1.8, oz - nz * 0.05) + ` rotateY(${rotOut}rad)`;
-      g.art.style.transform = T3(ox, y, oz) + ` rotateY(${rotOut}rad)`;
-      // etiket: eserin sol alt köşesinin altında (eserin yerel ekseninde sola = -w/2)
-      const lx = -w / 2 + 0.25, ly = y - h / 2 - 0.1 - 0.09;
-      const rx = Math.cos(rotOut), rz = -Math.sin(rotOut);         // yerel x ekseni dünyada
-      g.label.style.transform = T3(ox + rx * lx, ly, oz + rz * lx) + ` rotateY(${rotOut}rad)`;
+      g.panel.style.transform = T3(ox, 1.8, oz) + ` rotateY(${rotOut}rad)`;
       g.pool.style.transform = T3(ox + nx * 1.1, 0.02, oz + nz * 1.1) + ` rotateY(${rotOut}rad) rotateX(90deg)`;
       // kolon
       if (g.place.inner) {
         const e = o + 0.04, [ix, iz] = base(R_IN + 0.10, e);
-        const { w: iw, h: ih } = g.innerDims;
-        const [lx2, lz2] = base(R_IN + 0.05, e);                     // ışık eserin arkasında, duvar yüzeyinde
-        g.ilamp.style.transform = T3(lx2, 1.8, lz2) + ` rotateY(${e}rad)`;
-        g.iart.style.transform = T3(ix, Y_ART, iz) + ` rotateY(${e}rad)`;
-        const irx = Math.cos(e), irz = -Math.sin(e), ilx = -iw / 2 + 0.25, ily = Y_ART - ih / 2 - 0.1 - 0.09;
-        g.ilabel.style.transform = T3(ix + irx * ilx, ily, iz + irz * ilx) + ` rotateY(${e}rad)`;
+        g.ipanel.style.transform = T3(ix, 1.8, iz) + ` rotateY(${e}rad)`;
       }
       g.wx = ox; g.wz = oz; g.ix = g.place.inner ? R_IN * Math.sin(o + 0.04) : null; g.iz = g.place.inner ? R_IN * Math.cos(o + 0.04) : null;
     }
@@ -407,13 +407,13 @@
       const show = (els, on) => { for (const el of els) { const v = on ? "" : "hidden"; if (el.style.visibility !== v) el.style.visibility = v; } };
       for (const g of groups) {
         const vo = seen(g.wx, g.wz);
-        show([g.art, g.label, g.lamp, g.pool], vo);
+        show([g.panel, g.pool], vo);
         const vid = g.art.querySelector("video");
         if (vid) { if (vo && vid.paused) vid.play().catch(() => {}); else if (!vo && !vid.paused) vid.pause(); }
         if (vo) { const hz = fog(Math.hypot(g.wx - camPos.x, g.wz - camPos.z)); g.art.style.setProperty("--haze", hz); g.label.style.setProperty("--haze", hz); }
         if (g.ix != null) {
           const vi = seen(g.ix, g.iz);
-          show([g.iart, g.ilabel, g.ilamp], vi);
+          show([g.ipanel], vi);
           if (vi) { const hz2 = fog(Math.hypot(g.ix - camPos.x, g.iz - camPos.z)); g.iart.style.setProperty("--haze", hz2); g.ilabel.style.setProperty("--haze", hz2); }
         }
       }

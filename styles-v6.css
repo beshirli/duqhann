@@ -147,3 +147,19 @@ body:has(#viewListe.on) .subbar { background: color-mix(in srgb, var(--bg) 90%, 
   }
   .view-sergi .intro-overlay { display: none; }
 }
+
+/* Her eser için tek yüzey: spot ışığı (arka plan) + eser + etiket.
+   Işıklar 1.9 m genişlikte — komşu eserlerin ışıkları (2 m arayla) birbirine değmez;
+   böylece telefon tarayıcısı üst üste binen yüzeyleri her karede farklı sırayla çizip titretmez. */
+.rt-panel {
+  width: 475px; height: 750px; margin: -375px 0 0 -237.5px; pointer-events: none;
+  background: radial-gradient(ellipse 47% 44% at 50% 47%, rgba(255, 246, 226, .95) 0%, rgba(255, 244, 220, .5) 45%, rgba(255, 244, 220, 0) 72%);
+}
+.rt-panel::after { display: none; }
+.rt-panel > * { pointer-events: auto; }
+.rt-panel-in {
+  height: 700px; margin-top: -350px; opacity: var(--inner);
+  background: radial-gradient(ellipse 47% 44% at 50% 49%, rgba(255, 246, 226, .55) 0%, rgba(255, 244, 220, .28) 45%, rgba(255, 244, 220, 0) 72%);
+}
+.rt-panel-in .rt-art-in, .rt-panel-in .rt-label-in { opacity: 1; }
+.rt-pool { width: 450px; margin-left: -225px; }
