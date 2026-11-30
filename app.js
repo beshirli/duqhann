@@ -552,8 +552,10 @@
       const c = a + LOOK + 0.25 * ptr.x;
       let look = { x: R_CAM * Math.sin(c), y: 1.5 + 0.25 * ptr.y, z: R_CAM * Math.cos(c) };
       if (focus) {                                     // "yakından bak": eserin 2.2 m önüne geç
-        look = { x: focus.x, y: focus.y - 0.3, z: focus.z };
-        pos = { x: focus.x + focus.nx * 2.2, y: focus.y, z: focus.z + focus.nz * 2.2 };
+        // dikey telefonda biraz daha geride durup eseri salon yazısının üstünde, ekranın üst yarısında gösterir
+        const ph = isPhone(), fd = ph ? 3.4 : 2.2, fy = ph ? 0.62 : 0.3;
+        look = { x: focus.x, y: focus.y - fy, z: focus.z };
+        pos = { x: focus.x + focus.nx * fd, y: focus.y, z: focus.z + focus.nz * fd };
       }
       if (intro.phase !== "done") {
         const k = R_CAM / Math.sqrt(10), off = Math.atan(3);
