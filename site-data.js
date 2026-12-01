@@ -5,7 +5,7 @@
 (() => {
   const URL_ = "https://nbtttmnwolsukwuviscp.supabase.co/rest/v1/";
   const KEY = "sb_publishable_lu25KJ66sLolqfed-ZLTJA_a47XQEuc";   // herkese açık anahtar: yalnızca ürünleri okuma izni
-  const APP = "app.js?v=114";
+  const APP = "app.js?v=115";
 
   const start = () => { const s = document.createElement("script"); s.src = APP; document.body.appendChild(s); };
   const get = (q) => fetch(URL_ + q, { headers: { apikey: KEY } }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });

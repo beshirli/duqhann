@@ -89,9 +89,13 @@
   let cart = store.get("dq.cart", []);
   const byId = Object.fromEntries(PRODUCTS.map((p) => [p.id, p]));
 
+  // ürün sırası: yönetim panelindeki kategori sırası; her kategoride paneldeki ürün sırası, satılanlar kategorinin sonunda
   function itemsFor(cat) {
-    const list = PRODUCTS.filter((p) => cat === "tumu" || p.cat === cat);
-    return [...list.filter((p) => !p.soldOut), ...list.filter((p) => p.soldOut)];
+    const one = (id) => { const l = PRODUCTS.filter((p) => p.cat === id); return [...l.filter((p) => !p.soldOut), ...l.filter((p) => p.soldOut)]; };
+    if (cat !== "tumu") return one(cat);
+    const ids = CATEGORIES.map((c) => c.id);
+    const rest = PRODUCTS.filter((p) => !ids.includes(p.cat));            // kategorisi bilinmeyen ürünler en sonda
+    return [...ids.flatMap(one), ...rest.filter((p) => !p.soldOut), ...rest.filter((p) => p.soldOut)];
   }
 
   // ---------- Router: #/mod/salon/ürün ----------
@@ -129,6 +133,19 @@
     // ürünü olmayan (yeni açılmış) kategori, ilk ürünü eklenene kadar sitede görünmez
     const all = [{ id: "tumu", n: PRODUCTS.length }, ...CATEGORIES.map((c) => ({ id: c.id, n: PRODUCTS.filter((p) => p.cat === c.id).length })).filter((c) => c.n)];
     el.innerHTML = all.map((c) => `<button type="button" data-cat="${c.id}" class="${c.id === state.cat ? "on" : ""}">${catName(c.id)}<sup>${c.n}</sup></button>`).join("");
+    chipOn = state.cat;
+  }
+  let chipOn = null;
+  function markChip(id) {
+    if (!id || id === chipOn) return;
+    chipOn = id;
+    const bar = $("#salons");
+    bar.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.cat === id));
+    const b = bar.querySelector(`button[data-cat="${id}"]`);
+    if (b) {                                                              // düğme çubuğun dışındaysa yatay kaydır
+      const l = b.offsetLeft - bar.offsetLeft, r = l + b.offsetWidth;
+      if (l < bar.scrollLeft || r > bar.scrollLeft + bar.clientWidth) bar.scrollTo({ left: Math.max(0, l - 16), behavior: "smooth" });
+    }
   }
   $("#salons").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) go({ cat: b.dataset.cat, pid: null }); });
 
@@ -754,7 +771,7 @@
         cap.classList.remove("swap");
       }, 160);
       // üstteki salon çipini de işaretle (adres değişmeden)
-      document.querySelectorAll("#salons button").forEach((b) => b.classList.toggle("on", b.dataset.cat === cat.id));
+      markChip(cat.id);
     }
 
     // bir salona yürü: o salonun panosunun biraz gerisine
@@ -859,7 +876,7 @@
     document.addEventListener("visibilitychange", () => { if (document.hidden) for (const { v } of vidCache.values()) v.pause(); });
 
     return {
-      build: () => { if (built !== lang || !renderer) build(); fit(); gotoRoom(state.cat); loop(); },
+      build: () => { if (built !== lang || !renderer) build(); fit(); gotoRoom(state.cat); loop(); if (CATEGORIES[curCol]) setTimeout(() => markChip(CATEGORIES[curCol].id), 0); },
       loop,
       isCentered: (id) => !!(focus && focus.id === id),
       // imleç etiketi için: bu noktadaki ürün
@@ -924,6 +941,7 @@
         $("#ipPrice").innerHTML = p.soldOut ? `<span class="dot"></span>${t("sold")}` : fmt(p.price);
         $("#ipIdx").textContent = String(ci + 1).padStart(2, "0");
         $("#ipOpen").onclick = () => go({ pid: p.id });
+        markChip(p.cat);
         $("#ipOpen").textContent = t("ip.open") + " →";
       }
       if (s !== target) loop();
@@ -980,13 +998,24 @@
     $("#listTitle").innerHTML = `${catName(state.cat)}<span class="count">${itemsFor(state.cat).length} ${t("cap.pieces")}</span>`;
     const list = itemsFor(state.cat).filter((p) => !(hideSold && p.soldOut));
     $("#grid").innerHTML = list.map((p) => `
-      <article class="card ${p.soldOut ? "sold" : ""}" data-id="${p.id}">
+      <article class="card ${p.soldOut ? "sold" : ""}" data-id="${p.id}" data-cat="${p.cat}">
         <div class="ph" data-label="No. ${p.no} — ${t("list.view")} →"><img src="${p.img}" alt="${name(p)}" loading="lazy" />${p.soldOut ? `<span class="sold-tag"><span class="dot"></span>${t("sold")}</span>` : ""}</div>
         <div class="meta"><span>${name(p)}</span><span class="mono">${p.soldOut ? "—" : fmt(p.price)}</span></div>
         <div class="no">No. ${p.no}</div>
       </article>`).join("");
+    requestAnimationFrame(listChip);
   }
   $("#grid").addEventListener("click", (e) => { const c = e.target.closest(".card"); if (c) go({ pid: c.dataset.id }); });
+  // listede kaydırdıkça: kategori çubuğunun hemen altında görünen ilk ürünün kategorisi seçili olur
+  let listRaf = 0;
+  function listChip() {
+    listRaf = 0;
+    if (!$("#viewListe").classList.contains("on")) return;
+    const sb = document.querySelector(".subbar"), top = sb ? sb.getBoundingClientRect().bottom + 8 : 0;
+    const cards = $("#grid").children;
+    for (const c of cards) { const r = c.getBoundingClientRect(); if (r.bottom > top + r.height * 0.35) { markChip(c.dataset.cat); break; } }
+  }
+  $("#viewListe").addEventListener("scroll", () => { if (!listRaf) listRaf = requestAnimationFrame(listChip); }, { passive: true });
 
   // ---------- Detay ----------
   function openDetail(id) {
