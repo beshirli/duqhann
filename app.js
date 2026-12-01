@@ -156,7 +156,7 @@
       if (!worldMeshes) return;
       const so = R_OUT / 12, si = R_IN / 7.4;
       for (const m of worldMeshes.out) m.scale.set(so, 1, so);
-      worldMeshes.floor.scale.set(so, so, 1);                 // zemin halkası yatırılmış: kendi x-y düzleminde ölçeklenir
+      worldMeshes.floor.scale.set(so, so, 1); worldMeshes.ceil.scale.set(so, so, 1);                 // zemin halkası yatırılmış: kendi x-y düzleminde ölçeklenir
       for (const m of worldMeshes.inn) m.scale.set(si, 1, si);
     }
     const LOOK = 0.32;                               // bakış: çemberde ne kadar ileri
@@ -273,8 +273,8 @@
     }
     // gündüz: kraft kâğıt; gece: Shutabug'ın gece görünümü gibi koyu zemin ve tavan, loş ışıkta açık renk duvarlar
     const SCHEMES = {
-      light: { bg: "#EFE5D4", floor: "#D3C0A2", base: "#D6C4A6", wallOut: ["#F2E8D8", "#EFE4D2", "#E6D8C0"], wallIn: ["#ECE1CE", "#E9DDC8", "#E0D1B7"] },
-      dark: { bg: "#1B1714", floor: "#2A231D", base: "#3A3129", wallOut: ["#E4D8C4", "#DED1BB", "#CFBFA4"], wallIn: ["#D9CCB6", "#D3C5AD", "#C6B598"] },
+      light: { bg: "#EFE5D4", ceil: "#CDB58F", floor: "#D3C0A2", base: "#D6C4A6", wallOut: ["#F2E8D8", "#EFE4D2", "#E6D8C0"], wallIn: ["#ECE1CE", "#E9DDC8", "#E0D1B7"] },
+      dark: { bg: "#1B1714", ceil: "#2E261F", floor: "#2A231D", base: "#3A3129", wallOut: ["#E4D8C4", "#DED1BB", "#CFBFA4"], wallIn: ["#D9CCB6", "#D3C5AD", "#C6B598"] },
     };
     const scheme = () => SCHEMES[document.documentElement.dataset.theme === "dark" ? "dark" : "light"];
     const mats = {};
@@ -282,7 +282,7 @@
       if (!renderer) return;
       const c = scheme();
       renderer.setClearColor(c.bg); scene.background.set(c.bg); scene.fog.color.set(c.bg);
-      mats.floor.color.set(c.floor); mats.base.color.set(c.base); mats.ibase.color.set(c.base);
+      mats.floor.color.set(c.floor); mats.ceil.color.set(c.ceil); mats.base.color.set(c.base); mats.ibase.color.set(c.base);
       for (const [m, w] of [[mats.outer, c.wallOut], [mats.inner, c.wallIn]]) { m.map.dispose(); m.map = wallTex(...w); m.needsUpdate = true; }
       loop();
     }
@@ -431,6 +431,9 @@
       const basic = (o) => new THREE.MeshBasicMaterial(o);
       // zemin
       const floor = new THREE.Mesh(new THREE.RingGeometry(7.2, 12.2, 160, 1), (mats.floor = basic({ color: scheme().floor })));
+      // tavan: duvarların üstünü kapatan, duvardan ayrı tonda düz yüzey (uzakta sisle arka plana karışır)
+      const ceil = new THREE.Mesh(new THREE.CircleGeometry(R_OUT + 0.2, 160), (mats.ceil = basic({ color: scheme().ceil, side: THREE.DoubleSide })));
+      ceil.rotation.x = Math.PI / 2; ceil.position.y = WALL_H; scene.add(ceil);
       floor.rotation.x = -Math.PI / 2; scene.add(floor);
       // dış duvar ve süpürgelik
       const outer = new THREE.Mesh(new THREE.CylinderGeometry(R_OUT, R_OUT, WALL_H, 160, 1, true), (mats.outer = basic({ map: wallTex(...scheme().wallOut), side: THREE.BackSide })));
@@ -445,7 +448,7 @@
       const ibase = new THREE.Mesh(new THREE.CylinderGeometry(R_IN + 0.01, R_IN + 0.01, 0.088, 120, 1, true), inBaseMat);
       ibase.position.y = 0.044; scene.add(ibase);
       innerMats = [inMat, inBaseMat];
-      worldMeshes = { out: [outer, base], floor, inn: [inner, ibase] };
+      worldMeshes = { out: [outer, base], floor, ceil, inn: [inner, ibase] };
       world.innerHTML = "";
       world.style.cssText = "position:absolute;inset:0;left:0;top:0;width:100%;height:100%;transform:none";
       world.appendChild(renderer.domElement);
