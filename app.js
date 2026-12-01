@@ -290,8 +290,8 @@
     }
     // gündüz: kraft kâğıt; gece: Shutabug'ın gece görünümü gibi koyu zemin ve tavan, loş ışıkta açık renk duvarlar
     const SCHEMES = {
-      light: { bg: "#EFE5D4", ceil: "#D9C8AC", spotRing: "#A8957A", spotCore: "#FFF8EA", floor: "#D3C0A2", base: "#D6C4A6", wallOut: ["#F2E8D8", "#EFE4D2", "#E6D8C0"], wallIn: ["#ECE1CE", "#E9DDC8", "#E0D1B7"] },
-      dark: { bg: "#1B1714", ceil: "#2E261F", spotRing: "#120F0C", spotCore: "#FFF1D6", floor: "#2A231D", base: "#3A3129", wallOut: ["#E4D8C4", "#DED1BB", "#CFBFA4"], wallIn: ["#D9CCB6", "#D3C5AD", "#C6B598"] },
+      light: { bg: "#EFE5D4", ceil: "#D9C8AC", spotRing: "#A8957A", spotCore: "#FFF8EA", print: "#5A4228", printOp: 0.13, floor: "#D3C0A2", base: "#D6C4A6", wallOut: ["#F2E8D8", "#EFE4D2", "#E6D8C0"], wallIn: ["#ECE1CE", "#E9DDC8", "#E0D1B7"] },
+      dark: { bg: "#1B1714", ceil: "#2E261F", spotRing: "#120F0C", spotCore: "#FFF1D6", print: "#000000", printOp: 0.3, floor: "#2A231D", base: "#3A3129", wallOut: ["#E4D8C4", "#DED1BB", "#CFBFA4"], wallIn: ["#D9CCB6", "#D3C5AD", "#C6B598"] },
     };
     const scheme = () => SCHEMES[document.documentElement.dataset.theme === "dark" ? "dark" : "light"];
     const mats = {};
@@ -299,9 +299,28 @@
       if (!renderer) return;
       const c = scheme();
       renderer.setClearColor(c.bg); scene.background.set(c.bg); scene.fog.color.set(c.bg);
-      mats.floor.color.set(c.floor); mats.ceil.color.set(c.ceil); mats.spotRing.color.set(c.spotRing); mats.spotCore.color.set(c.spotCore); mats.base.color.set(c.base); mats.ibase.color.set(c.base);
+      mats.floor.color.set(c.floor); mats.ceil.color.set(c.ceil); mats.spotRing.color.set(c.spotRing); mats.spotCore.color.set(c.spotCore); mats.print.color.set(c.print); mats.print.opacity = c.printOp; mats.base.color.set(c.base); mats.ibase.color.set(c.base);
       for (const [m, w] of [[mats.outer, c.wallOut], [mats.inner, c.wallIn]]) { m.map.dispose(); m.map = wallTex(...w); m.needsUpdate = true; }
       loop();
+    }
+    const prints = [];
+    function footTex() {
+      const c = canvas(128, 150), x = c.getContext("2d");
+      x.fillStyle = "#fff";
+      x.filter = "blur(2.5px)";
+      x.beginPath(); x.ellipse(64, 88, 44, 52, 0, 0, Math.PI * 2); x.fill();             // taban
+      x.filter = "blur(1.2px)";
+      for (let i = -2; i <= 2; i++) {                                                     // tırnaklar
+        x.beginPath(); x.ellipse(64 + i * 19, 30 + Math.abs(i) * 9, 10, 8, i * 0.25, 0, Math.PI * 2); x.fill();
+      }
+      // aşınma: rastgele açık noktalar ve ince çatlaklar (iz silik görünsün)
+      x.filter = "none"; x.globalCompositeOperation = "destination-out";
+      let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      for (let i = 0; i < 260; i++) { x.globalAlpha = 0.25 + rnd() * 0.45; x.beginPath(); x.arc(14 + rnd() * 100, 30 + rnd() * 112, 1 + rnd() * 3.2, 0, Math.PI * 2); x.fill(); }
+      x.globalAlpha = 0.5; x.lineWidth = 1.4; x.strokeStyle = "#000";
+      for (let i = 0; i < 7; i++) { x.beginPath(); let px = 30 + rnd() * 68, py = 52 + rnd() * 70; x.moveTo(px, py); for (let j = 0; j < 3; j++) { px += (rnd() - 0.5) * 26; py += (rnd() - 0.5) * 22; x.lineTo(px, py); } x.stroke(); }
+      x.globalAlpha = 1; x.globalCompositeOperation = "source-over";
+      return texFrom(c);
     }
     function wallTex(top, mid, bot) {
       const c = canvas(4, 256), x = c.getContext("2d");
@@ -454,6 +473,12 @@
       // tavan spotları: gömme spot (koyu halka + sıcak beyaz ışık) ve tavana vuran hafif hale
       mats.spotRing = basic({ color: scheme().spotRing });
       mats.spotCore = basic({ color: scheme().spotCore });
+      // zeminde fil ayağı izleri: yürüme yolu boyunca sağlı sollu, silik (bkz. footTex, frame)
+      mats.print = basic({ map: footTex(), color: scheme().print, transparent: true, opacity: scheme().printOp, depthWrite: false, side: THREE.DoubleSide });
+      for (let i = 0; i < 44; i++) {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.54), mats.print);
+        m.rotation.order = "YXZ"; m.rotation.x = -Math.PI / 2; m.renderOrder = 1; scene.add(m); prints.push(m);
+      }
       mats.spotHalo = basic({ map: glowTex([[0, "rgba(255,248,232,.85)"], [0.3, "rgba(255,244,222,.35)"], [1, "rgba(255,244,222,0)"]]), transparent: true, depthWrite: false });
       floor.rotation.x = -Math.PI / 2; scene.add(floor);
       // dış duvar ve süpürgelik
@@ -697,6 +722,15 @@
       // slot penceresi
       const y0 = Math.floor(a / G);
       groups.forEach((g, i) => placeGroup(g, y0 + WIN_A + i));
+      {
+        const rp = phoneLayout ? R_OUT - PH.cam : R_CAM, stepA = 0.8 / rp, k0 = Math.floor(a / stepA) - 4;
+        prints.forEach((m, i) => {
+          const k = k0 + i, left = (k & 1) === 1, ang = k * stepA, r = rp + (left ? 0.26 : -0.26);
+          m.position.set(r * Math.sin(ang), 0.006, r * Math.cos(ang));
+          m.rotation.y = ang - Math.PI / 2 + (left ? 0.07 : -0.07);                         // tırnaklar yürüme yönünde
+          m.scale.x = left ? -1 : 1;
+        });
+      }
       for (const m of innerMats) m.opacity = inner;
       for (const g of groups) {
         const s = g.i;
