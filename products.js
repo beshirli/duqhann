@@ -6,13 +6,13 @@ const CDN = "https://cdn.shopier.app/";
 
 // Kategoriler = sergi salonları. color: süpürgelik/etiket şeridi · ink: yazı için koyu tonu (el baskısı boyaları)
 const CATEGORIES = [
-  { id: "elbise", color: "#3E3A72", ink: "#34305F",  tr: "Elbise & Giyim",  en: "Dresses & Wear",     test: /elbise|bluz|tunik|etek|pijama|ceket/i },
-  { id: "kimono", color: "#A6485C", ink: "#8A3447",  tr: "Kimono",          en: "Kimono",             test: /kimono/i },
-  { id: "kaftan", color: "#BE8A2F", ink: "#8A6320",  tr: "Kaftan",          en: "Kaftan",             test: /kaftan/i },
-  { id: "pareo", color: "#8C76B3", ink: "#6A5592",   tr: "Pareo & Şal",     en: "Pareo & Shawls",     test: /pareo|şal/i },
-  { id: "yatak", color: "#6B7A4A", ink: "#55633A",   tr: "Yorgan & Pike",   en: "Quilts & Bedspreads",test: /yorgan|pike|örtü/i },
-  { id: "sofra", color: "#6B2D5B", ink: "#6B2D5B",   tr: "Runner & Supla",  en: "Table Linen",        test: /supla|runner|altlığı|peçete/i },
-  { id: "canta", color: "#9A5B3B", ink: "#7D4529",   tr: "Çanta",           en: "Bags",               test: /çanta/i },
+  { id: "elbise", color: "#3E3A72", ink: "#34305F",  tr: "Elbise & Giyim",  en: "Dresses & Wear",     test: /elbise|bluz|tunik|etek|pijama|ceket/i, dtr: "Tahta kalıplarla basılmış kumaşlardan elbiseler ve giysiler.", den: "Dresses and clothing cut from wooden-block printed cloth." },
+  { id: "kimono", color: "#A6485C", ink: "#8A3447",  tr: "Kimono",          en: "Kimono",             test: /kimono/i, dtr: "El baskı kimonolar; elbisenin, mayonun ya da günlük kıyafetin üstüne.", den: "Hand block-printed kimonos, over a dress, a swimsuit or everyday clothes." },
+  { id: "kaftan", color: "#BE8A2F", ink: "#8A6320",  tr: "Kaftan",          en: "Kaftan",             test: /kaftan/i, dtr: "Bol kesim, el baskı kaftanlar.", den: "Loose, hand block-printed kaftans." },
+  { id: "pareo", color: "#8C76B3", ink: "#6A5592",   tr: "Pareo & Şal",     en: "Pareo & Shawls",     test: /pareo|şal/i, dtr: "El baskı pareolar ve şallar; plajdan şehre.", den: "Hand block-printed pareos and shawls, from the beach to the city." },
+  { id: "yatak", color: "#6B7A4A", ink: "#55633A",   tr: "Yorgan & Pike",   en: "Quilts & Bedspreads",test: /yorgan|pike|örtü/i, dtr: "Tahta kalıplarla basılmış yorganlar ve pikeler.", den: "Quilts and bedspreads printed with wooden blocks." },
+  { id: "sofra", color: "#6B2D5B", ink: "#6B2D5B",   tr: "Runner & Supla",  en: "Table Linen",        test: /supla|runner|altlığı|peçete/i, dtr: "Runner, supla ve peçeteler; sofraya el baskı desenler.", den: "Runners, placemats and napkins: block-printed patterns for the table." },
+  { id: "canta", color: "#9A5B3B", ink: "#7D4529",   tr: "Çanta",           en: "Bags",               test: /çanta/i, dtr: "El baskı kumaştan çantalar ve makyaj çantaları.", den: "Bags and pouches in hand block-printed cloth." },
 ];
 
 // Basit TR→EN başlık çevirisi (prototip için — gerçek sitede ürün başına girilmeli)

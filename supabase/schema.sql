@@ -28,6 +28,8 @@ create table if not exists public.categories (
   ink text not null default '#2E2620',
   sort int not null default 0
 );
+alter table public.categories add column if not exists description_tr text;   -- vitrindeki kategori tabelası
+alter table public.categories add column if not exists description_en text;
 
 -- ürünler
 create table if not exists public.products (

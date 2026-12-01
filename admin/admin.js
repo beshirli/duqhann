@@ -106,7 +106,7 @@
         // deneme verisi: sitedeki ürünler
         // products.js değişkenleri "const" olduğu için window üzerinde değil, adlarıyla erişilir
         const CATS = typeof CATEGORIES !== "undefined" ? CATEGORIES : [], PRODS = typeof PRODUCTS !== "undefined" ? PRODUCTS : [];
-        db.categories = CATS.map((c, i) => ({ id: c.id, name_tr: c.tr, name_en: c.en, color: c.color, ink: c.ink, sort: i }));
+        db.categories = CATS.map((c, i) => ({ id: c.id, name_tr: c.tr, name_en: c.en, description_tr: c.dtr || null, description_en: c.den || null, color: c.color, ink: c.ink, sort: i }));
         db.products = PRODS.map((p, i) => ({ id: p.id, no: +p.no, title_tr: p.tr, title_en: p.en, description_tr: "", category_id: p.cat, price: p.price, stock: p.soldOut ? 0 : 1, status: p.soldOut ? "sold" : "active", image_url: p.tex, images: [], shopier_url: p.shopier, sort: i, created_at: new Date().toISOString() }));
         save();
       },
@@ -736,7 +736,7 @@
       <p class="muted" style="margin:-4px 0 14px">Sitedeki kategoriler bu sırayla görünür. Ürünü olmayan kategori, ilk ürünü eklenene kadar sitede gizli kalır.</p>
       <div class="box" style="padding:4px 14px"><ul class="lines">${cats.map((c, i) => `<li>
         <span style="width:14px;height:42px;border-radius:4px;background:${esc(c.color)};flex:none"></span>
-        <span class="t"><b>${esc(c.name_tr)}</b><small>${esc(c.name_en || "")} · ${count(c.id)} ürün</small></span>
+        <span class="t"><b>${esc(c.name_tr)}</b><small>${count(c.id)} ürün${c.description_tr ? " · " + esc(c.description_tr) : ""}</small></span>
         <button class="icon-btn" type="button" data-up="${i}" aria-label="Yukarı taşı" ${i ? "" : "disabled"}>↑</button>
         <button class="icon-btn" type="button" data-down="${i}" aria-label="Aşağı taşı" ${i < cats.length - 1 ? "" : "disabled"}>↓</button>
         <button class="btn small" type="button" data-edit="${c.id}">Düzenle</button></li>`).join("")}</ul></div>
@@ -744,7 +744,9 @@
         <div class="eyebrow">${ed ? "Kategoriyi düzenle" : "Yeni kategori"}</div>
         <div class="row"><label class="field"><span>Ad *</span><input class="input" name="name_tr" value="${esc(ed ? ed.name_tr : "")}" placeholder="Örn. Yastık kılıfı" /></label>
           <label class="field"><span>İngilizce adı</span><input class="input" name="name_en" value="${esc(ed ? ed.name_en || "" : "")}" placeholder="Örn. Cushion covers" /></label></div>
-        <div class="field"><span>Renk</span><small>Yalnızca sitedeki kategori panosunun üst şeridinde görünür.</small>
+        <label class="field"><span>Kısa açıklama</span><textarea class="input" name="description_tr" placeholder="Vitrindeki kategori tabelasında görünür. Örn. El baskı yastık kılıfları.">${esc(ed ? ed.description_tr || "" : "")}</textarea></label>
+        <label class="field"><span>İngilizce açıklama</span><textarea class="input" name="description_en" placeholder="Sitenin İngilizce görünümünde">${esc(ed ? ed.description_en || "" : "")}</textarea></label>
+        <div class="field"><span>Renk</span><small>Yalnızca sitedeki kategori panosunun ve tabelasının üst şeridinde görünür.</small>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px">${SWATCH.map((c) => `<button type="button" data-color="${c}" aria-label="${c}" style="width:30px;height:30px;border-radius:50%;background:${c};border:2px solid ${c.toLowerCase() === color.toLowerCase() ? "var(--ink)" : "transparent"};outline:2px solid var(--card)"></button>`).join("")}
             <input type="color" name="color" value="${esc(color)}" aria-label="Başka bir renk" style="width:38px;height:32px;border:0;background:none;padding:0" /></div></div>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
@@ -769,7 +771,7 @@
       e.preventDefault();
       const name = f.name_tr.value.trim(); if (!name) { toast("Kategori adını girin"); return f.name_tr.focus(); }
       const c = f.color.value || SWATCH[0];
-      const row = { name_tr: name, name_en: f.name_en.value.trim() || name, color: c, ink: darker(c) };
+      const row = { name_tr: name, name_en: f.name_en.value.trim() || name, description_tr: f.description_tr.value.trim() || null, description_en: f.description_en.value.trim() || null, color: c, ink: darker(c) };
       await busy(f.querySelector("button[type=submit]"), async () => {
         if (ed) await patch("categories", ed.id, row);
         else {

@@ -5,7 +5,7 @@
 (() => {
   const URL_ = "https://nbtttmnwolsukwuviscp.supabase.co/rest/v1/";
   const KEY = "sb_publishable_lu25KJ66sLolqfed-ZLTJA_a47XQEuc";   // herkese açık anahtar: yalnızca ürünleri okuma izni
-  const APP = "app.js?v=113";
+  const APP = "app.js?v=114";
 
   const start = () => { const s = document.createElement("script"); s.src = APP; document.body.appendChild(s); };
   const get = (q) => fetch(URL_ + q, { headers: { apikey: KEY } }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
@@ -27,7 +27,8 @@
           shopier: d.shopier_url || "https://www.shopier.com/duqhann",
         };
       });
-      const nextCats = cats.map((c) => ({ id: c.id, color: c.color, ink: c.ink, tr: c.name_tr, en: c.name_en, test: (oldCat[c.id] || {}).test || /$^/ }));
+      const nextCats = cats.map((c) => ({ id: c.id, color: c.color, ink: c.ink, tr: c.name_tr, en: c.name_en,
+        dtr: c.description_tr || (oldCat[c.id] || {}).dtr || "", den: c.description_en || (oldCat[c.id] || {}).den || "", test: (oldCat[c.id] || {}).test || /$^/ }));
       PRODUCTS.splice(0, PRODUCTS.length, ...next);
       if (nextCats.length) CATEGORIES.splice(0, CATEGORIES.length, ...nextCats);
     })

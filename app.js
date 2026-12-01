@@ -702,7 +702,7 @@
       // salon başlığı: önünden geçilen salon
       const N = places.length;
       const cur = places[mod(Math.round((a + 0.25 * KG()) / G), N)];
-      if (cur && cur.col !== curCol) { curCol = cur.col; setCaption(CATEGORIES[cur.col]); }
+      if (cur && cur.col !== curCol) { curCol = cur.col; setCaption(CATEGORIES[cur.col]); queueRoomCard(cur.col); }
       const io = $("#introOverlay");
       // karşılama yazısı: inişte belirir, 4 sn sonra ya da yürümeye başlayınca kaybolur
       if (intro.phase === "done" && landAt == null) landAt = now;
@@ -715,6 +715,29 @@
       loop();
     }
     let curCol = -1, landAt = null, ioDone = false;
+
+    // ---- kategori tabelası: yeni bir kategoriye geçince açılış penceresi gibi birkaç saniye görünür.
+    // Hızla birkaç kategoriden geçerken her biri yanıp sönmesin diye, kategori 0.7 sn değişmeden kalınca açılır.
+    let rcQueue = 0, rcHide = 0;
+    const escH = (x) => String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    function queueRoomCard(ci) {
+      clearTimeout(rcQueue);
+      if (!ioDone) return;                                        // açılış penceresi görünürken gösterme
+      rcQueue = setTimeout(() => { if (curCol === ci && view.classList.contains("on")) showRoomCard(ci); }, 700);
+    }
+    function showRoomCard(ci) {
+      const cat = CATEGORIES[ci], el = $("#roomCard"); if (!cat || !el) return;
+      const items = itemsFor(cat.id), sold = items.filter((p) => p.soldOut).length;
+      const shown = CATEGORIES.filter((c) => itemsFor(c.id).length), idx = shown.indexOf(cat) + 1;
+      const desc = lang === "en" ? cat.den || cat.dtr : cat.dtr;
+      el.style.setProperty("--cat", cat.color);
+      el.innerHTML = `<div class="eyebrow">${escH(t("cap.room"))} · ${idx} / ${shown.length}</div><h2>${escH(cat[lang])}</h2>${desc ? `<p>${escH(desc)}</p>` : ""}` +
+        `<div class="rc-foot"><span class="count">${escH(t("introCount")(items.length, sold))}</span><button type="button" class="linkish rc-go">${escH(t("sergi.enter"))} →</button></div>`;
+      el.querySelector(".rc-go").onclick = () => go({ mode: "liste", cat: cat.id });
+      el.classList.add("on"); el.setAttribute("aria-hidden", "false");
+      clearTimeout(rcHide); rcHide = setTimeout(hideRoomCard, 4800);
+    }
+    function hideRoomCard() { const el = $("#roomCard"); if (el) { el.classList.remove("on"); el.setAttribute("aria-hidden", "true"); } }
     function loop() { if (!raf) raf = requestAnimationFrame(frame); }
 
     function setCaption(cat) {

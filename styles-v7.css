@@ -136,3 +136,35 @@ body.menu-open { overflow: hidden; }
   .ip-head { top: calc(var(--top) + 60px); }
   .line { top: calc(var(--top) + 164px); }
 }
+
+/* =========================================================
+   Vitrin: kategori tabelası — açılış penceresi gibi, üstte kategorinin renginde şerit
+   ========================================================= */
+.room-card {
+  position: absolute; z-index: 5; left: clamp(20px, 6vw, 96px); top: calc(var(--top) + 120px);
+  max-width: 440px; padding: 24px 28px 20px; pointer-events: none;
+  background: color-mix(in srgb, #F6EEE1 88%, transparent); backdrop-filter: blur(8px);
+  border: 1px solid #dccab0; border-top: 6px solid var(--cat, var(--kraft));
+  box-shadow: 0 20px 50px -30px rgba(40, 30, 15, .5);
+  opacity: 0; transform: translateY(8px); transition: opacity .45s ease, transform .45s ease;
+}
+.room-card.on { opacity: 1; transform: none; pointer-events: auto; }
+.room-card .eyebrow { font-size: 11px; }
+.room-card h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(40px, 4.6vw, 62px); line-height: .98; margin: 10px 0 10px; color: var(--ink); }
+.room-card p { font-size: 15px; line-height: 1.6; color: var(--ink-soft); margin: 0 0 14px; }
+.room-card .rc-foot { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.room-card .count { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; color: var(--ink-soft); }
+.room-card .rc-go { color: var(--brand); }
+:root[data-theme="dark"] .room-card { background: color-mix(in srgb, #24201B 90%, transparent); border-color: #4A4036; border-top-color: var(--cat, var(--kraft)); }
+.view-sergi:not(.on) .room-card { display: none; }
+@media (max-height: 520px) {
+  .room-card { top: calc(var(--top) + 52px); left: 14px; max-width: 330px; padding: 14px 18px 12px; }
+  .room-card h2 { font-size: 30px; margin: 6px 0; }
+  .room-card p { display: none; }
+}
+/* telefon (dik): üstte, kategori düğmelerinin altında, kısa */
+@media (max-width: 760px) and (orientation: portrait) {
+  .room-card { left: 14px; right: 14px; top: calc(var(--top) + 62px); max-width: none; padding: 14px 16px 12px; border-top-width: 5px; }
+  .room-card h2 { font-size: 30px; margin: 6px 0 4px; }
+  .room-card p { font-size: 13px; line-height: 1.5; margin: 0 0 8px; }
+}
