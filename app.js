@@ -774,7 +774,8 @@
     view.addEventListener("wheel", (e) => {
       e.preventDefault();
       const d = e.deltaMode === 1 ? (e.deltaY + e.deltaX) * 16 : e.deltaY + e.deltaX;
-      walk.target += 9e-4 * KG() * Math.max(-120, Math.min(120, d)); walk.moved = performance.now(); loop();
+      // yön (kullanıcı isteği): tekerlek ve parmakla kaydırma Shutabug'ın tersine çalışır
+      walk.target -= 9e-4 * KG() * Math.max(-120, Math.min(120, d)); walk.moved = performance.now(); loop();
     }, { passive: false });
     let drag = null, dragged = false;
     view.addEventListener("pointerdown", (e) => {
@@ -790,14 +791,14 @@
       }
       const nx = e.clientX - drag.x, ny = e.clientY - drag.y, l = Math.abs(nx) >= Math.abs(ny) ? nx : ny;
       if (Math.abs(l) > 3) { dragged = true; view.classList.add("dragging"); walk.moved = performance.now(); }
-      walk.target -= 0.0022 * KG() * l;
+      walk.target += 0.0022 * KG() * l;
       const dtm = Math.max(1, e.timeStamp - drag.t); drag.v = 0.6 * drag.v + (l / dtm) * 0.4;
       drag.t = e.timeStamp; drag.x = e.clientX; drag.y = e.clientY;
     });
     const endDrag = (e) => {
       if (!drag || drag.id !== e.pointerId) return;
       const d = drag; drag = null; view.classList.remove("dragging");
-      if (dragged && !(e.timeStamp - d.t > 80)) { walk.target -= 220 * Math.max(-3, Math.min(3, d.v)) * 0.0022 * KG(); walk.moved = performance.now(); }
+      if (dragged && !(e.timeStamp - d.t > 80)) { walk.target += 220 * Math.max(-3, Math.min(3, d.v)) * 0.0022 * KG(); walk.moved = performance.now(); }
     };
     view.addEventListener("pointerup", endDrag);
     view.addEventListener("pointercancel", endDrag);
