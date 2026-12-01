@@ -176,3 +176,9 @@ body:has(#viewListe.on) .subbar { background: color-mix(in srgb, var(--bg) 90%, 
   .nav-arrows button:active { background: var(--brand) !important; color: #f6ecf3 !important; }
   .close:active { background: var(--brand) !important; color: #f6ecf3 !important; }
 }
+
+/* Hikâye penceresi: içindeki yan yana görsel şeridi pencereyi ekrandan genişletiyordu (telefonda iki yandan kesik).
+   Pencere ekran genişliğiyle sınırlı; görseller pencerenin içinde yana kayar */
+.story { width: min(620px, 100%); min-width: 0; }
+.story-media { width: 100%; }
+.story h2 { padding-right: 44px; }
