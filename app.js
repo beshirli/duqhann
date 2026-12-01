@@ -1166,7 +1166,8 @@
       <section class="menu-sec"><div class="eyebrow">${t("menu.brand")}</div><ul class="menu-rows">${brand}</ul></section>
       <section class="menu-sec"><div class="eyebrow">${t("menu.help")}</div><p class="menu-intro">${t("menu.helpIntro")}</p><ul class="menu-rows">${help}</ul></section>`;
     const dark = document.documentElement.dataset.theme === "dark";
-    const mt = $("#menuTheme"); mt.textContent = dark ? t("menu.nightOn") : t("menu.nightOff"); mt.setAttribute("aria-pressed", String(dark));
+    const mt = $("#menuTheme"), ml = dark ? t("theme.day") : t("theme.night");      // simge: gündüz ay, gece güneş
+    mt.setAttribute("aria-pressed", String(dark)); mt.setAttribute("aria-label", ml); mt.title = ml;
     const mb = $("#menuBtn"); mb.setAttribute("aria-label", t("menu.open")); mb.title = t("menu.open");
     document.querySelector("[data-close-menu]").setAttribute("aria-label", t("menu.close"));
   }

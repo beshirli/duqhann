@@ -118,8 +118,9 @@
 .menu-row:active i { background: var(--brand); color: #f6ecf3; border-color: var(--brand); }
 
 .menu-foot { margin-top: auto; padding: 18px 22px 22px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-.menu-theme { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink); border: 1px solid var(--line); border-radius: 99px; padding: 8px 12px; }
-.menu-theme[aria-pressed="true"] { border-color: var(--brand); color: var(--brand); }
+/* gece/gündüz simgesi: menünün üstünde, logonun yanında */
+.menu-head .menu-themebtn { width: 38px; height: 38px; margin-left: 10px; border: 1px solid var(--line); }
+.menu-head .menu-themebtn svg { width: 20px; height: 20px; }
 :root[data-theme="dark"] .menu { box-shadow: -20px 0 50px -30px rgba(0, 0, 0, .8); }
 
 /* Telefon: menü tam ekran */
