@@ -273,8 +273,8 @@
     }
     // gündüz: kraft kâğıt; gece: Shutabug'ın gece görünümü gibi koyu zemin ve tavan, loş ışıkta açık renk duvarlar
     const SCHEMES = {
-      light: { bg: "#EFE5D4", ceil: "#CDB58F", floor: "#D3C0A2", base: "#D6C4A6", wallOut: ["#F2E8D8", "#EFE4D2", "#E6D8C0"], wallIn: ["#ECE1CE", "#E9DDC8", "#E0D1B7"] },
-      dark: { bg: "#1B1714", ceil: "#2E261F", floor: "#2A231D", base: "#3A3129", wallOut: ["#E4D8C4", "#DED1BB", "#CFBFA4"], wallIn: ["#D9CCB6", "#D3C5AD", "#C6B598"] },
+      light: { bg: "#EFE5D4", ceil: "#D9C8AC", spotRing: "#A8957A", spotCore: "#FFF8EA", floor: "#D3C0A2", base: "#D6C4A6", wallOut: ["#F2E8D8", "#EFE4D2", "#E6D8C0"], wallIn: ["#ECE1CE", "#E9DDC8", "#E0D1B7"] },
+      dark: { bg: "#1B1714", ceil: "#2E261F", spotRing: "#120F0C", spotCore: "#FFF1D6", floor: "#2A231D", base: "#3A3129", wallOut: ["#E4D8C4", "#DED1BB", "#CFBFA4"], wallIn: ["#D9CCB6", "#D3C5AD", "#C6B598"] },
     };
     const scheme = () => SCHEMES[document.documentElement.dataset.theme === "dark" ? "dark" : "light"];
     const mats = {};
@@ -282,7 +282,7 @@
       if (!renderer) return;
       const c = scheme();
       renderer.setClearColor(c.bg); scene.background.set(c.bg); scene.fog.color.set(c.bg);
-      mats.floor.color.set(c.floor); mats.ceil.color.set(c.ceil); mats.base.color.set(c.base); mats.ibase.color.set(c.base);
+      mats.floor.color.set(c.floor); mats.ceil.color.set(c.ceil); mats.spotRing.color.set(c.spotRing); mats.spotCore.color.set(c.spotCore); mats.base.color.set(c.base); mats.ibase.color.set(c.base);
       for (const [m, w] of [[mats.outer, c.wallOut], [mats.inner, c.wallIn]]) { m.map.dispose(); m.map = wallTex(...w); m.needsUpdate = true; }
       loop();
     }
@@ -434,6 +434,10 @@
       // tavan: duvarların üstünü kapatan, duvardan ayrı tonda düz yüzey (uzakta sisle arka plana karışır)
       const ceil = new THREE.Mesh(new THREE.CircleGeometry(R_OUT + 0.2, 160), (mats.ceil = basic({ color: scheme().ceil, side: THREE.DoubleSide })));
       ceil.rotation.x = Math.PI / 2; ceil.position.y = WALL_H; scene.add(ceil);
+      // tavan spotları: gömme spot (koyu halka + sıcak beyaz ışık) ve tavana vuran hafif hale
+      mats.spotRing = basic({ color: scheme().spotRing });
+      mats.spotCore = basic({ color: scheme().spotCore });
+      mats.spotHalo = basic({ map: glowTex([[0, "rgba(255,248,232,.85)"], [0.3, "rgba(255,244,222,.35)"], [1, "rgba(255,244,222,0)"]]), transparent: true, depthWrite: false });
       floor.rotation.x = -Math.PI / 2; scene.add(floor);
       // dış duvar ve süpürgelik
       const outer = new THREE.Mesh(new THREE.CylinderGeometry(R_OUT, R_OUT, WALL_H, 160, 1, true), (mats.outer = basic({ map: wallTex(...scheme().wallOut), side: THREE.BackSide })));
@@ -487,7 +491,15 @@
       const o = side(false), i = side(true);
       const pool = plane(1.8, 2, glow(lampTexs.pool, 1));
       pool.rotation.order = "YXZ"; pool.rotation.x = -Math.PI / 2; pool.renderOrder = 1; scene.add(pool);
-      const g = { o, i, pool, slot: null, place: null, key: null, oSrc: null, iSrc: null, vid: null };
+      const spot = () => {
+        const root = new THREE.Group();
+        const halo = new THREE.Mesh(new THREE.CircleGeometry(0.42, 32), mats.spotHalo); halo.renderOrder = 1;
+        const ring = new THREE.Mesh(new THREE.CircleGeometry(0.085, 28), mats.spotRing); ring.position.z = 0.004;
+        const core = new THREE.Mesh(new THREE.CircleGeometry(0.058, 28), mats.spotCore); core.position.z = 0.008;
+        root.add(halo, ring, core); root.rotation.x = Math.PI / 2; root.position.y = WALL_H - 0.004;   // yüzü aşağı bakar
+        scene.add(root); return root;
+      };
+      const g = { o, i, pool, so: spot(), si: spot(), slot: null, place: null, key: null, oSrc: null, iSrc: null, vid: null };
       o.art.userData.g = g; i.art.userData.g = g;
       return g;
     }
@@ -601,6 +613,10 @@
       // kolon
       const e = o + 0.04, ri = R_IN + 0.02;
       g.i.root.position.set(ri * Math.sin(e), 0, ri * Math.cos(e)); g.i.root.rotation.y = e;
+      // tavan spotları: eserin 1.1 m önünde (duvardaki ışık lekesine bakar)
+      g.so.position.x = (R_OUT - 1.1) * so; g.so.position.z = (R_OUT - 1.1) * co;
+      g.si.visible = !!place.inner;
+      g.si.position.x = (R_IN + 0.95) * Math.sin(e); g.si.position.z = (R_IN + 0.95) * Math.cos(e);
       g.wx = ro * so; g.wz = ro * co;
       g.ix = place.inner ? R_IN * Math.sin(e) : null; g.iz = place.inner ? R_IN * Math.cos(e) : null;
     }
