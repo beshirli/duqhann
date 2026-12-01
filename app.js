@@ -10,6 +10,9 @@
       "sergi.walking": "Şu an gezdiğiniz salon", "sergi.enter": "Koleksiyonu listele",
       "sergi.hint": "Kaydır ya da sürükle, salonda yürü · Yakından bakmak için esere tıkla", "sergi.hintTouch": "Kaydırarak salonda yürü · Yakından bakmak için esere dokun", "theme.night": "Gece modu", "theme.day": "Gündüz modu",
       "menu.open": "Menüyü aç", "menu.close": "Menüyü kapat", "menu.rooms": "Salonlar", "menu.help": "Yardım", "menu.view": "Görünüm",
+      "menu.browse": "Gez", "menu.browseIntro": "Parçaları nasıl gezmek istersiniz?", "menu.brand": "duqhann",
+      "view.sergiD": "Yuvarlak koridorda yürüyerek", "view.ipD": "İpe asılı kumaşlar arasında", "view.listeD": "Bütün parçalar bir arada",
+      "brand.storyD": "Kalıptan kumaşa, her parçanın yolu", "brand.igD": "@duqhann · yeni parçalar ve videolar", "brand.shopier": "Shopier mağazası", "brand.shopierD": "Parçaları Shopier'den de alabilirsiniz",
       "menu.helpIntro": "Sorularınız için Instagram'dan bize yazın.", "menu.nightOn": "Gece modu · açık", "menu.nightOff": "Gece modu · kapalı",
       "help.order": "Sipariş ve teslimat", "help.orderD": "Sipariş vermek, kargo ve teslimat",
       "help.return": "İade ve değişim", "help.returnD": "Bir sorun mu var? Birlikte çözelim",
@@ -40,6 +43,9 @@
       "sergi.walking": "You are walking through", "sergi.enter": "View as list",
       "sergi.hint": "Scroll or drag to walk the room · Click a piece to look closer", "sergi.hintTouch": "Swipe to walk round · Tap a piece to look closer", "theme.night": "Night mode", "theme.day": "Day mode",
       "menu.open": "Open the menu", "menu.close": "Close the menu", "menu.rooms": "Rooms", "menu.help": "Help", "menu.view": "View",
+      "menu.browse": "Browse", "menu.browseIntro": "How would you like to look around?", "menu.brand": "duqhann",
+      "view.sergiD": "Walk the round gallery", "view.ipD": "Among cloths on the line", "view.listeD": "Every piece at a glance",
+      "brand.storyD": "From block to cloth, each piece's journey", "brand.igD": "@duqhann · new pieces and films", "brand.shopier": "Shopier store", "brand.shopierD": "You can also buy the pieces on Shopier",
       "menu.helpIntro": "Write to us on Instagram with any question.", "menu.nightOn": "Night mode · on", "menu.nightOff": "Night mode · off",
       "help.order": "Orders & delivery", "help.orderD": "Ordering, shipping and delivery",
       "help.return": "Returns & exchanges", "help.returnD": "Something wrong? We'll sort it out together",
@@ -108,7 +114,6 @@
     const viewKey = state.mode + "/" + state.cat;
     document.querySelectorAll(".view").forEach((v) => v.classList.remove("on"));
     ({ sergi: $("#viewSergi"), ip: $("#viewIp"), liste: $("#viewListe") })[state.mode].classList.add("on");
-    document.querySelectorAll(".modes button").forEach((b) => b.classList.toggle("on", b.dataset.mode === state.mode));
     renderSalons();
     if (viewKey !== lastView) {
       lastView = viewKey;
@@ -125,7 +130,6 @@
     el.innerHTML = all.map((c) => `<button type="button" data-cat="${c.id}" class="${c.id === state.cat ? "on" : ""}">${catName(c.id)}<sup>${c.n}</sup></button>`).join("");
   }
   $("#salons").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) go({ cat: b.dataset.cat, pid: null }); });
-  document.querySelector(".modes").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) go({ mode: b.dataset.mode, pid: null }); });
 
   // ---------- 1) SERGİ: kavisli galeri ----------
   const Gallery = (() => {
@@ -1076,7 +1080,7 @@
   })();
 
   // ---------- Hikâye / dil ----------
-  $("#storyBtn").onclick = () => {
+  function openStory() {
     const box = $("#storyMedia");
     const list = typeof MEDIA !== "undefined" ? MEDIA : [];
     box.hidden = !list.length;
@@ -1086,7 +1090,7 @@
         : `<img src="${m.src}" alt="" loading="lazy" class="${m.orient || "dikey"}"/>`).join("");
     }
     $("#story").hidden = false;
-  };
+  }
   function applyLang() {
     document.documentElement.lang = lang;
     document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
@@ -1102,27 +1106,45 @@
   function setTheme(th) {
     const root = document.documentElement;
     if (th === "dark") root.dataset.theme = "dark"; else delete root.dataset.theme;
-    const dark = th === "dark", b = $("#themeBtn");
-    if (b) { b.setAttribute("aria-pressed", String(dark)); b.setAttribute("aria-label", dark ? t("theme.day") : t("theme.night")); b.title = b.getAttribute("aria-label"); }
+    const dark = th === "dark";
     const mc = document.querySelector('meta[name="theme-color"]'); if (mc) mc.content = dark ? "#1B1714" : "#F3EADB";
     Gallery.applyTheme();
   }
   const toggleTheme = () => { const th = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; store.set("dq.theme", th); setTheme(th); };
-  $("#themeBtn").onclick = toggleTheme;
 
   // ---------- Menü: bilgisayarda yandan, telefonda tam ekran (Shutabug'daki gibi) ----------
   const DM = "https://ig.me/m/duqhann";
+  // simgeler: ince çizgi, mürekkep rengi
+  const ICON = {
+    sergi: '<svg viewBox="0 0 48 32" aria-hidden="true"><path d="M3 27c6-14 36-14 42 0" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M3 6c6 10 36 10 42 0" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="9" y="11" width="5" height="7" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="21.5" y="13" width="5" height="7" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="34" y="11" width="5" height="7" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>',
+    ip: '<svg viewBox="0 0 48 32" aria-hidden="true"><path d="M2 6c14 5 30 5 44 0" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M9 8.2v15l3-2 3 2v-14.3M27 9.2v17l3-2 3 2V8.8" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>',
+    liste: '<svg viewBox="0 0 48 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.2"><rect x="9" y="4" width="8" height="10"/><rect x="20" y="4" width="8" height="10"/><rect x="31" y="4" width="8" height="10"/><rect x="9" y="18" width="8" height="10"/><rect x="20" y="18" width="8" height="10"/><rect x="31" y="18" width="8" height="10"/></g></svg>',
+    story: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 7.5h8M8 10.5h5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M12 14v6M9 20h6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',
+    ig: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor"/></svg>',
+    shop: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5 5.5 4.5h13L20 9.5 M4 9.5c0 1.4 1.1 2.5 2.5 2.5S9 10.9 9 9.5c0 1.4 1.1 2.5 2.5 2.5h1c1.4 0 2.5-1.1 2.5-2.5 0 1.4 1.1 2.5 2.5 2.5S20 10.9 20 9.5 M5.5 12v7.5h13V12 M10 19.5v-4.5h4v4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg>',
+    help: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4 4v-4h0A2 2 0 0 1 4 14z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>',
+  };
   function renderMenu() {
-    const cur = (m) => (state.mode === m && !document.querySelector("#story:not([hidden])") ? ' aria-current="page"' : "");
-    $("#menuMain").innerHTML =
-      `<a href="#/sergi/${state.cat}" data-menu-go="sergi"${cur("sergi")}>${t("nav.exhibit")}</a>` +
-      `<a href="#/liste/${state.cat}" data-menu-go="liste"${cur("liste")}>${t("nav.shop")}</a>` +
-      `<button type="button" data-menu-story>${t("nav.story")}</button>`;
-    const rooms = [{ id: "tumu", n: PRODUCTS.length }, ...CATEGORIES.map((c) => ({ id: c.id, n: itemsFor(c.id).length }))].filter((r) => r.n);
-    $("#menuRooms").innerHTML = rooms.map((r) =>
-      `<li><a href="#/${state.mode}/${r.id}" data-menu-room="${r.id}"${state.cat === r.id ? ' aria-current="true"' : ""}><span>${catName(r.id)}</span><span class="mono">${r.n}</span></a></li>`).join("");
-    $("#menuHelp").innerHTML = [["help.order", "help.orderD"], ["help.return", "help.returnD"], ["help.piece", "help.pieceD"]].map(([a, b]) =>
-      `<li><a href="${DM}" target="_blank" rel="noopener"><b>${t(a)}</b><span>${t(b)}</span></a></li>`).join("");
+    const storyOpen = !!document.querySelector("#story:not([hidden])");
+    // 1 · Gez: üç görünüm, küçük çizim simgeli kartlar
+    const views = ["sergi", "ip", "liste"].map((m) =>
+      `<a class="menu-view" href="#/${m}/${state.cat}" data-menu-go="${m}"${state.mode === m && !storyOpen ? ' aria-current="page"' : ""}>${ICON[m]}<b>${t("mode." + m)}</b><span>${t("view." + m + "D")}</span></a>`).join("");
+    // 2 · Salonlar: iki sütun, ürün sayılarıyla
+    const rooms = [{ id: "tumu", n: PRODUCTS.length }, ...CATEGORIES.map((c) => ({ id: c.id, n: itemsFor(c.id).length }))].filter((r) => r.n)
+      .map((r) => `<li><a href="#/${state.mode}/${r.id}" data-menu-room="${r.id}"${state.cat === r.id ? ' aria-current="true"' : ""}><span>${catName(r.id)}</span><span class="mono">${r.n}</span></a></li>`).join("");
+    // 3 · duqhann: hikâye, Instagram, Shopier · 4 · Yardım: Instagram DM
+    const row = (icon, title, desc, attrs) => `<li><a class="menu-row" ${attrs}><i>${ICON[icon]}</i><span><b>${title}</b><small>${desc}</small></span></a></li>`;
+    const brand =
+      row("story", t("nav.story"), t("brand.storyD"), 'href="#" data-menu-story') +
+      row("ig", "Instagram", t("brand.igD"), 'href="https://www.instagram.com/duqhann/" target="_blank" rel="noopener"') +
+      row("shop", t("brand.shopier"), t("brand.shopierD"), 'href="https://www.shopier.com/duqhann" target="_blank" rel="noopener"');
+    const help = [["help.order", "help.orderD"], ["help.return", "help.returnD"], ["help.piece", "help.pieceD"]]
+      .map(([a, b]) => row("help", t(a), t(b), `href="${DM}" target="_blank" rel="noopener"`)).join("");
+    $("#menuBody").innerHTML = `
+      <section class="menu-sec menu-sec-first"><div class="eyebrow">${t("menu.browse")}</div><p class="menu-intro">${t("menu.browseIntro")}</p><nav class="menu-views" aria-label="${t("menu.browse")}">${views}</nav></section>
+      <section class="menu-sec"><div class="eyebrow">${t("menu.rooms")}</div><ul class="menu-rooms">${rooms}</ul></section>
+      <section class="menu-sec"><div class="eyebrow">${t("menu.brand")}</div><ul class="menu-rows">${brand}</ul></section>
+      <section class="menu-sec"><div class="eyebrow">${t("menu.help")}</div><p class="menu-intro">${t("menu.helpIntro")}</p><ul class="menu-rows">${help}</ul></section>`;
     const dark = document.documentElement.dataset.theme === "dark";
     const mt = $("#menuTheme"); mt.textContent = dark ? t("menu.nightOn") : t("menu.nightOff"); mt.setAttribute("aria-pressed", String(dark));
     const mb = $("#menuBtn"); mb.setAttribute("aria-label", t("menu.open")); mb.title = t("menu.open");
@@ -1148,9 +1170,9 @@
     const g = e.target.closest("[data-menu-go]"), r = e.target.closest("[data-menu-room]"), st = e.target.closest("[data-menu-story]"), b = e.target.closest(".menu-head .brand");
     if (g) { e.preventDefault(); closeMenu(); go({ mode: g.dataset.menuGo, pid: null }); }
     else if (r) { e.preventDefault(); closeMenu(); go({ cat: r.dataset.menuRoom, pid: null }); }
-    else if (st) { closeMenu(); $("#storyBtn").click(); }
+    else if (st) { e.preventDefault(); closeMenu(); openStory(); }
     else if (b) { closeMenu(); }
-    else if (e.target.closest(".menu-help a, .menu-social a")) closeMenu();
+    else if (e.target.closest(".menu-row[target]")) closeMenu();
   });
   addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#menu").hidden) { e.stopPropagation(); closeMenu(); } }, true);
   addEventListener("hashchange", () => { if (!$("#menu").hidden) renderMenu(); });
