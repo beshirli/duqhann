@@ -299,11 +299,12 @@
       if (!renderer) return;
       const c = scheme();
       renderer.setClearColor(c.bg); scene.background.set(c.bg); scene.fog.color.set(c.bg);
-      mats.floor.color.set(c.floor); mats.ceil.color.set(c.ceil); mats.spotRing.color.set(c.spotRing); mats.spotCore.color.set(c.spotCore); mats.print.color.set(c.print); mats.print.opacity = c.printOp; mats.base.color.set(c.base); mats.ibase.color.set(c.base);
+      mats.floor.color.set(c.floor); mats.ceil.color.set(c.ceil); mats.spotRing.color.set(c.spotRing); mats.spotCore.color.set(c.spotCore); mats.print.color.set(c.print); mats.print.opacity = c.printOp; for (const m of prints) m.material.color.set(c.print); mats.base.color.set(c.base); mats.ibase.color.set(c.base);
       for (const [m, w] of [[mats.outer, c.wallOut], [mats.inner, c.wallIn]]) { m.map.dispose(); m.map = wallTex(...w); m.needsUpdate = true; }
       loop();
     }
-    const prints = [];
+    const prints = [], stepBorn = new Map();
+    let stepStart = Infinity;
     function footTex() {
       const c = canvas(128, 150), x = c.getContext("2d");
       x.fillStyle = "#fff";
@@ -476,7 +477,7 @@
       // zeminde fil ayağı izleri: yürüme yolu boyunca sağlı sollu, silik (bkz. footTex, frame)
       mats.print = basic({ map: footTex(), color: scheme().print, transparent: true, opacity: scheme().printOp, depthWrite: false, side: THREE.DoubleSide });
       for (let i = 0; i < 44; i++) {
-        const m = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.54), mats.print);
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.54), mats.print.clone()); m.material.opacity = 0; m.visible = false;
         m.rotation.order = "YXZ"; m.rotation.x = -Math.PI / 2; m.renderOrder = 1; scene.add(m); prints.push(m);
       }
       mats.spotHalo = basic({ map: glowTex([[0, "rgba(255,248,232,.85)"], [0.3, "rgba(255,244,222,.35)"], [1, "rgba(255,244,222,0)"]]), transparent: true, depthWrite: false });
@@ -723,13 +724,25 @@
       const y0 = Math.floor(a / G);
       groups.forEach((g, i) => placeGroup(g, y0 + WIN_A + i));
       {
+        // hayali fil: kameranın ~5.5 m önünde (zemin ancak ~2.6 m ötede kadraja girer), onunla eş zamanlı yürür. Fil bir adım noktasını geçince orada iz yavaşça belirir.
+        // Açılışta zemin boştur; geri gidilirse filin önünde kalan izler silinir.
         const rp = phoneLayout ? R_OUT - PH.cam : R_CAM, stepA = 0.8 / rp, k0 = Math.floor(a / stepA) - 4;
+        const kEl = Math.floor((a + 5.5 / rp) / stepA);                                    // filin son bastığı adım
+        if (intro.phase !== "done" || kEl < stepStart) stepStart = kEl;                    // açılış bitene kadar iz yok; geri gidilince fil de döner
+        const base = mats.print.opacity;
         prints.forEach((m, i) => {
           const k = k0 + i, left = (k & 1) === 1, ang = k * stepA, r = rp + (left ? 0.26 : -0.26);
+          const laid = k > stepStart && k <= kEl;
+          if (laid && !stepBorn.has(k)) stepBorn.set(k, now);
+          if (!laid) stepBorn.delete(k);
+          const f = laid ? Math.min(1, (now - stepBorn.get(k)) / 900) : 0;
+          m.visible = f > 0.01; m.material.opacity = base * f * f * (3 - 2 * f);
+          if (!m.visible) return;
           m.position.set(r * Math.sin(ang), 0.006, r * Math.cos(ang));
           m.rotation.y = ang - Math.PI / 2 + (left ? 0.07 : -0.07);                         // tırnaklar yürüme yönünde
           m.scale.x = left ? -1 : 1;
         });
+        if (stepBorn.size > 200) for (const k of [...stepBorn.keys()]) if (k < k0 - 20) stepBorn.delete(k);
       }
       for (const m of innerMats) m.opacity = inner;
       for (const g of groups) {
