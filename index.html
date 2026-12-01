@@ -12,13 +12,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=101" />
-  <link rel="stylesheet" href="styles-v2.css?v=101" />
-  <link rel="stylesheet" href="styles-v3.css?v=101" />
-  <link rel="stylesheet" href="styles-v4.css?v=101" />
-  <link rel="stylesheet" href="styles-v5.css?v=101" />
-  <link rel="stylesheet" href="styles-v6.css?v=101" />
-  <link rel="stylesheet" href="styles-v7.css?v=101" />
+  <link rel="stylesheet" href="styles.css?v=102" />
+  <link rel="stylesheet" href="styles-v2.css?v=102" />
+  <link rel="stylesheet" href="styles-v3.css?v=102" />
+  <link rel="stylesheet" href="styles-v4.css?v=102" />
+  <link rel="stylesheet" href="styles-v5.css?v=102" />
+  <link rel="stylesheet" href="styles-v6.css?v=102" />
+  <link rel="stylesheet" href="styles-v7.css?v=102" />
 </head>
 <body>
   <!-- Açılış: kalıp baskısı -->
@@ -161,8 +161,16 @@
     <ul class="cart-items" id="cartItems"></ul>
     <div class="drawer-foot">
       <div class="row"><span data-i18n="cart.total">Toplam</span><span class="mono" id="cartTotal">0 TL</span></div>
-      <button type="button" class="btn primary wide" id="checkoutBtn" data-i18n="cart.checkout">Siparişi tamamla</button>
+      <p class="pay-step" id="payStep2" hidden></p>
+      <button type="button" class="btn primary wide" id="checkoutBtn" data-i18n="cart.checkout">Shopier'de ödemeye geç</button>
+      <a class="btn primary wide" id="basketLink" href="https://www.shopier.com/s/basket/duqhann" target="_blank" rel="noopener" hidden></a>
       <p class="fine" id="checkoutNote" hidden></p>
+      <p class="fine pay-secure" id="paySecure"></p>
+      <div class="pay-alt" id="payAlt">
+        <a href="https://ig.me/m/duqhann" target="_blank" rel="noopener" id="dmLink"></a>
+        <button type="button" id="copyList"></button>
+      </div>
+      <button type="button" class="pay-back" id="payBack" hidden></button>
     </div>
   </aside>
   <div class="scrim" id="scrim" hidden></div>
@@ -188,8 +196,8 @@
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="products.js?v=101"></script>
-  <script src="media.js?v=101"></script>
-  <script src="app.js?v=101"></script>
+  <script src="products.js?v=102"></script>
+  <script src="media.js?v=102"></script>
+  <script src="app.js?v=102"></script>
 </body>
 </html>

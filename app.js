@@ -16,8 +16,11 @@
       "d.add": "Sepete ekle", "d.added": "Sepette ✓", "d.sold": "Satıldı",
       "d.text": "Tahta kalıplarla, elle basıldı. Kalıbın her inişi biraz farklı olduğundan desen ve renkte küçük farklar görürsünüz. Bu parçadan bir tane daha yok.",
       "f.no": "Eser no", "f.salon": "Salon", "f.origin": "Menşei", "f.originV": "Hindistan", "f.tech": "Teknik", "f.techV": "El baskı / el işi", "f.state": "Durum", "f.avail": "Satışta", "f.sold": "Satıldı",
-      "cart.title": "Sepetiniz", "cart.total": "Toplam", "cart.checkout": "Siparişi tamamla", "cart.empty": "Sepetiniz henüz boş.", "cart.remove": "Çıkar",
-      "cart.note": "Bu bir tasarım prototipi; ödeme altyapısı sonraki adımda bağlanacak. Şimdilik parçaları Shopier'den satın alabilirsiniz:",
+      "cart.title": "Sepetiniz", "cart.total": "Toplam", "cart.checkout": "Shopier'de ödemeye geç", "cart.empty": "Sepetiniz henüz boş.", "cart.remove": "Çıkar",
+      "cart.secure": "Ödeme, duqhann'ın Shopier mağazasında güvenle alınır.", "cart.step1": "1 · Her parçayı açıp “Sepete ekle”ye basın", "cart.step2": "2 · Shopier sepetinizden hepsini tek seferde ödeyin",
+      "cart.open": "Shopier'de aç", "cart.opened": "Açıldı ✓", "cart.basket": "Shopier sepetine git →", "cart.back": "← Sepete dön",
+      "cart.single": "Açılan Shopier sayfasında “Hemen al”a basarak ödemeyi tamamlayın.", "cart.dm": "ya da Instagram'dan DM ile sipariş verin",
+      "cart.copy": "Listeyi kopyala", "cart.copied": "Kopyalandı ✓", "cart.msg": "Merhaba, şu parçaları sipariş etmek istiyorum:",
       "story.eyebrow": "Hikâye", "story.title": "Kusursuz değil, benzersiz.",
       "story.p1": "duqhann'daki her parça Hindistan'dan geliyor ve tahta kalıplarla elde basılıyor. Usta kalıbı boyaya batırır, kumaşa bastırır, bir sonrakine geçer. Desenler tekrar eder ama hiçbir zaman birebir aynı olmaz.",
       "story.p2": "Bu yüzden mağazamızı bir sergi gibi kurduk. Salonlarda yürüyün, beğendiğiniz esere yaklaşın. Satılan parçaların yanında, galerilerdeki gibi küçük kırmızı bir nokta göreceksiniz.",
@@ -38,8 +41,11 @@
       "d.add": "Add to cart", "d.added": "In cart ✓", "d.sold": "Sold",
       "d.text": "Printed by hand with carved wooden blocks. Every press of the block lands a little differently, so expect small variations in pattern and colour. There is only one of this piece.",
       "f.no": "Piece no", "f.salon": "Room", "f.origin": "Origin", "f.originV": "India", "f.tech": "Technique", "f.techV": "Hand block print / handmade", "f.state": "Status", "f.avail": "Available", "f.sold": "Sold",
-      "cart.title": "Your cart", "cart.total": "Total", "cart.checkout": "Checkout", "cart.empty": "Your cart is empty.", "cart.remove": "Remove",
-      "cart.note": "This is a design prototype; payments will be connected in the next step. For now you can buy these pieces on Shopier:",
+      "cart.title": "Your cart", "cart.total": "Total", "cart.checkout": "Pay on Shopier", "cart.empty": "Your cart is empty.", "cart.remove": "Remove",
+      "cart.secure": "Payment is taken securely in duqhann's Shopier store.", "cart.step1": "1 · Open each piece and tap “Sepete ekle” (Add to cart)", "cart.step2": "2 · Pay for them all at once in your Shopier cart",
+      "cart.open": "Open on Shopier", "cart.opened": "Opened ✓", "cart.basket": "Go to Shopier cart →", "cart.back": "← Back to cart",
+      "cart.single": "On the Shopier page that opens, tap “Hemen al” (Buy now) to pay.", "cart.dm": "or order by DM on Instagram",
+      "cart.copy": "Copy list", "cart.copied": "Copied ✓", "cart.msg": "Hello, I'd like to order these pieces:",
       "story.eyebrow": "Story", "story.title": "Not flawless, one of a kind.",
       "story.p1": "Every piece at duqhann comes from India and is printed by hand with carved wooden blocks. The printer dips the block in dye, presses it onto the cloth, and moves on. The pattern repeats, but never exactly.",
       "story.p2": "That is why we built our shop like an exhibition. Walk through the rooms and step closer to the pieces you like. Sold pieces get a small red dot, just like in a gallery.",
@@ -978,15 +984,36 @@
   // ---------- Sepet ----------
   function saveCart() { store.set("dq.cart", cart); renderCart(); }
   function bumpCart() { const b = $("#cartBtn"); b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump"); }
+  // Ödeme Shopier'de alınır. Siteden Shopier sepetine doğrudan ürün eklenemiyor (yalnızca Shopier'in kendi sayfası
+  // ekleyebiliyor); bu yüzden: tek parça → parçanın Shopier sayfası ("Hemen al"); birden çok parça → her parçayı açıp
+  // "Sepete ekle", sonra Shopier sepetinde tek ödeme. Her durumda Instagram DM ile sipariş de var.
+  const SHOPIER_BASKET = "https://www.shopier.com/s/basket/duqhann";
+  let payMode = false;
+  const opened = new Set();
   function renderCart() {
     cart = cart.filter((id) => byId[id] && !byId[id].soldOut);
+    if (!cart.length) payMode = false;
     $("#cartCount").textContent = cart.length;
     const ul = $("#cartItems");
+    const steps = payMode ? `<li class="pay-step">${t("cart.step1")}</li>` : "";
     ul.innerHTML = cart.length
-      ? cart.map((id) => { const p = byId[id]; return `<li><img src="${p.img}" alt=""/><div>${name(p)}<br><button type="button" class="rm" data-rm="${id}">${t("cart.remove")}</button></div><span class="mono">${fmt(p.price)}</span></li>`; }).join("")
+      ? steps + cart.map((id) => { const p = byId[id];
+          const act = payMode
+            ? `<a class="pay-open${opened.has(id) ? " done" : ""}" data-open="${id}" href="${p.shopier}" target="_blank" rel="noopener">${opened.has(id) ? t("cart.opened") : t("cart.open")}</a>`
+            : `<button type="button" class="rm" data-rm="${id}">${t("cart.remove")}</button>`;
+          return `<li><img src="${p.img}" alt=""/><div>${name(p)}<br>${act}</div><span class="mono">${fmt(p.price)}</span></li>`; }).join("")
       : `<li class="empty">${t("cart.empty")}</li>`;
     $("#cartTotal").textContent = fmt(cart.reduce((a, id) => a + byId[id].price, 0));
-    $("#checkoutBtn").disabled = !cart.length;
+    const btn = $("#checkoutBtn"), go = $("#basketLink");
+    btn.disabled = !cart.length;
+    btn.hidden = payMode; go.hidden = !payMode;
+    go.href = SHOPIER_BASKET; go.textContent = t("cart.basket");
+    $("#payStep2").hidden = !payMode; $("#payStep2").textContent = t("cart.step2");
+    $("#payBack").hidden = !payMode; $("#payBack").textContent = t("cart.back");
+    $("#paySecure").textContent = t("cart.secure");
+    $("#payAlt").hidden = !cart.length;
+    $("#dmLink").textContent = t("cart.dm");
+    $("#copyList").textContent = t("cart.copy");
     $("#checkoutNote").hidden = true;
   }
   function openCart() { renderCart(); $("#cart").hidden = false; $("#scrim").hidden = false; }
@@ -994,11 +1021,31 @@
   $("#cartBtn").onclick = openCart;
   $("#scrim").onclick = closeCart;
   document.querySelector("[data-close-cart]").onclick = closeCart;
-  $("#cartItems").addEventListener("click", (e) => { const b = e.target.closest("[data-rm]"); if (b) { cart = cart.filter((x) => x !== b.dataset.rm); saveCart(); if (state.pid) openDetail(state.pid); } });
+  $("#cartItems").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-rm]");
+    if (b) { cart = cart.filter((x) => x !== b.dataset.rm); saveCart(); if (state.pid) openDetail(state.pid); return; }
+    const o = e.target.closest("[data-open]");
+    if (o) { opened.add(o.dataset.open); setTimeout(renderCart, 0); }       // bağlantı yeni sekmede açılır, işaret sonra konur
+  });
   $("#checkoutBtn").onclick = () => {
-    const n = $("#checkoutNote");
-    n.innerHTML = t("cart.note") + cart.map((id) => `<a href="${byId[id].shopier}" target="_blank" rel="noopener">→ ${name(byId[id])}</a>`).join("");
-    n.hidden = false;
+    if (!cart.length) return;
+    if (cart.length === 1) {                                             // tek parça: doğrudan Shopier sayfası
+      window.open(byId[cart[0]].shopier, "_blank", "noopener");
+      const n = $("#checkoutNote"); n.textContent = t("cart.single"); n.hidden = false;
+      return;
+    }
+    payMode = true; renderCart();
+  };
+  $("#payBack").onclick = () => { payMode = false; renderCart(); };
+  $("#copyList").onclick = async () => {
+    const lines = cart.map((id) => { const p = byId[id]; return `- No. ${p.no} · ${name(p)} · ${fmt(p.price)}`; });
+    const text = `${t("cart.msg")}\n${lines.join("\n")}\n${t("cart.total")}: ${fmt(cart.reduce((a, id) => a + byId[id].price, 0))}`;
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; } catch {
+      const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select();
+      try { ok = document.execCommand("copy"); } catch {} ta.remove();
+    }
+    if (ok) { const b = $("#copyList"); b.textContent = t("cart.copied"); setTimeout(() => (b.textContent = t("cart.copy")), 1800); }
   };
 
   // Hikâye video şeridi: tekerlek ve sürükleme ile yana kaydırma (çubuk gizli)

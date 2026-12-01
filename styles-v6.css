@@ -192,3 +192,19 @@ body:has(#viewListe.on) .subbar { background: color-mix(in srgb, var(--bg) 90%, 
 .story-links .icon-link svg { width: 21px; height: 21px; }
 @media (hover: hover) { .story-links .icon-link:hover { background: var(--brand); color: #f6ecf3; } }
 .story-links .icon-link:active { background: var(--brand); color: #f6ecf3; }
+
+/* Sepet: Shopier'de ödeme adımları */
+a.btn.wide { display: block; box-sizing: border-box; }
+a.btn.wide[hidden] { display: none; }
+.cart-items .pay-step { display: block; grid-template-columns: none; padding: 14px 0 4px; border: 0; font-family: var(--mono); font-size: 11px; letter-spacing: .06em; color: var(--ink); }
+.drawer-foot .pay-step { margin: 0 0 10px; font-family: var(--mono); font-size: 11px; letter-spacing: .06em; color: var(--ink); }
+.cart-items .pay-open { display: inline-block; margin-top: 6px; font-family: var(--mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase;
+  color: #f6ecf3; background: var(--brand); padding: 5px 10px; border-radius: 99px; text-decoration: none; }
+.cart-items .pay-open.done { background: transparent; color: var(--brand); border: 1px solid var(--brand); }
+.pay-secure { margin: 10px 0 0; text-align: center; }
+.pay-alt { display: flex; justify-content: center; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 8px; font-size: 12px; }
+.pay-alt[hidden] { display: none; }
+.pay-alt a { color: var(--brand); }
+.pay-alt button { font-family: var(--mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); text-decoration: underline; }
+.pay-back { display: block; margin: 12px auto 0; font-family: var(--mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
+.pay-back[hidden] { display: none; }
