@@ -12,13 +12,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=106" />
-  <link rel="stylesheet" href="styles-v2.css?v=106" />
-  <link rel="stylesheet" href="styles-v3.css?v=106" />
-  <link rel="stylesheet" href="styles-v4.css?v=106" />
-  <link rel="stylesheet" href="styles-v5.css?v=106" />
-  <link rel="stylesheet" href="styles-v6.css?v=106" />
-  <link rel="stylesheet" href="styles-v7.css?v=106" />
+  <link rel="stylesheet" href="styles.css?v=107" />
+  <link rel="stylesheet" href="styles-v2.css?v=107" />
+  <link rel="stylesheet" href="styles-v3.css?v=107" />
+  <link rel="stylesheet" href="styles-v4.css?v=107" />
+  <link rel="stylesheet" href="styles-v5.css?v=107" />
+  <link rel="stylesheet" href="styles-v6.css?v=107" />
+  <link rel="stylesheet" href="styles-v7.css?v=107" />
 </head>
 <body>
   <!-- Açılış: kalıp baskısı -->
@@ -65,7 +65,7 @@
     <div class="stage" id="stage"><div class="world" id="world"></div></div>
     <div class="intro-overlay" id="introOverlay"></div>
     <div class="caption" id="caption">
-      <div class="eyebrow" id="capEyebrow">Şu an gezdiğiniz salon</div>
+      <div class="eyebrow" id="capEyebrow">Şu an baktığınız kategori</div>
       <h1 id="salonTitle">Tümü</h1>
       <div class="cap-row">
         <span class="mono" id="capPrice"></span>
@@ -78,13 +78,13 @@
       <button type="button" id="prevBtn" aria-label="Önceki">←</button>
       <button type="button" id="nextBtn" aria-label="Sonraki">→</button>
     </div>
-    <div class="hint" data-i18n="sergi.hint">Kaydır ya da sürükle, salonda yürü · Yakından bakmak için esere tıkla</div>
+    <div class="hint" data-i18n="sergi.hint">Kaydır ya da sürükle, vitrinde gezin · Yakından bakmak için ürüne tıkla</div>
   </main>
 
   <!-- 2) İP: kurumaya asılmış kumaşlar -->
   <main id="viewIp" class="view view-ip" aria-label="İp">
     <div class="ip-head">
-      <div class="eyebrow">← <button type="button" class="linkish" id="ipAll" data-i18n="ip.all">Tüm salonlar</button></div>
+      <div class="eyebrow">← <button type="button" class="linkish" id="ipAll" data-i18n="ip.all">Tüm kategoriler</button></div>
       <h1 id="ipTitle">Tümü</h1>
       <p id="ipLead" data-i18n="ip.lead">El baskı kumaşlar baskıdan sonra güneşte ipe asılarak kurutulur. Biz de onları size öyle gösteriyoruz.</p>
     </div>
@@ -130,8 +130,8 @@
           <a class="btn ghost" id="dDm" href="https://ig.me/m/duqhann" target="_blank" rel="noopener" data-i18n="d.dm">DM ile sipariş</a>
         </div>
         <div class="d-nav">
-          <button type="button" class="linkish" id="dPrev">← <span data-i18n="d.prev">Önceki eser</span></button>
-          <button type="button" class="linkish" id="dNext"><span data-i18n="d.next">Sonraki eser</span> →</button>
+          <button type="button" class="linkish" id="dPrev">← <span data-i18n="d.prev">Önceki ürün</span></button>
+          <button type="button" class="linkish" id="dNext"><span data-i18n="d.next">Sonraki ürün</span> →</button>
         </div>
       </div>
     </div>
@@ -185,7 +185,7 @@
       <div class="eyebrow mono" data-i18n="story.eyebrow">Hikâye</div>
       <h2 data-i18n="story.title">Kusursuz değil, benzersiz.</h2>
       <p data-i18n="story.p1">duqhann'daki her parça Hindistan'dan geliyor ve tahta kalıplarla elde basılıyor. Usta kalıbı boyaya batırır, kumaşa bastırır, bir sonrakine geçer. Desenler tekrar eder ama hiçbir zaman birebir aynı olmaz.</p>
-      <p data-i18n="story.p2">Bu yüzden mağazamızı bir sergi gibi kurduk. Salonlarda yürüyün, beğendiğiniz esere yaklaşın. Satılan parçaların yanında, galerilerdeki gibi küçük kırmızı bir nokta göreceksiniz.</p>
+      <p data-i18n="story.p2">Bu yüzden her parçayı baskısı ve dokusu görünecek şekilde, tek tek sunuyoruz. Vitrinde gezinin, beğendiğiniz kumaşa yakından bakın. Satılan parçaların yanında küçük kırmızı bir nokta göreceksiniz.</p>
       <div class="story-media" id="storyMedia"></div>
       <p class="story-links">
         <a class="icon-link" href="https://www.instagram.com/duqhann/" target="_blank" rel="noopener" aria-label="Instagram @duqhann" title="Instagram @duqhann">
@@ -199,9 +199,9 @@
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="products.js?v=106"></script>
-  <script src="media.js?v=106"></script>
+  <script src="products.js?v=107"></script>
+  <script src="media.js?v=107"></script>
   <!-- ürünler yönetim panelinin veritabanından okunur; app.js veriler hazır olunca yüklenir -->
-  <script src="site-data.js?v=106"></script>
+  <script src="site-data.js?v=107"></script>
 </body>
 </html>

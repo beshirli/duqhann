@@ -263,7 +263,7 @@
     closeSheet(true);
     if (id) {
       if (sec === "siparisler") id === "yeni" ? orderForm() : orderSheet(id);
-      if (sec === "urunler") productSheet(id === "yeni" ? null : id);
+      if (sec === "urunler") id === "kategoriler" ? categorySheet() : productSheet(id === "yeni" ? null : id);
       if (sec === "musteriler") id === "yeni" ? customerSheet(null) : customerSheet(id);
     }
   }
@@ -522,7 +522,7 @@
 
         <div class="sec"><div class="eyebrow">Ürünler</div>
           <div class="box"><ul class="lines" id="cartLines"></ul>
-            <label class="search" style="max-width:none;margin-top:8px">${ICON.search}<input class="input" id="pq" placeholder="Ürün ekle: ad ya da eser no" /></label>
+            <label class="search" style="max-width:none;margin-top:8px">${ICON.search}<input class="input" id="pq" placeholder="Ürün ekle: ad ya da ürün no" /></label>
             <div class="picker" id="pList" hidden></div>
           </div>
         </div>
@@ -629,10 +629,10 @@
   const pFilter = { q: "", st: "active", cat: "" };
   PAGES.urunler = () => {
     const cnt = (s) => db.products.filter((p) => s === "all" || p.status === s).length;
-    $("#main").innerHTML = head("Ürünler", newBtn("#/urunler/yeni", "Yeni ürün")) + `
+    $("#main").innerHTML = head("Ürünler", `<a class="btn" href="#/urunler/kategoriler">Kategoriler</a>` + newBtn("#/urunler/yeni", "Yeni ürün")) + `
       <div class="toolbar">
-        <label class="search">${ICON.search}<input class="input" type="search" id="pq" placeholder="Ürün adı ya da eser no ara" value="${esc(pFilter.q)}" /></label>
-        <select class="input" id="pcat" style="width:auto;border-radius:99px;background:var(--card)"><option value="">Bütün salonlar</option>${db.categories.slice().sort((a, b) => a.sort - b.sort).map((c) => `<option value="${c.id}" ${pFilter.cat === c.id ? "selected" : ""}>${esc(c.name_tr)}</option>`).join("")}</select>
+        <label class="search">${ICON.search}<input class="input" type="search" id="pq" placeholder="Ürün adı ya da ürün no ara" value="${esc(pFilter.q)}" /></label>
+        <select class="input" id="pcat" style="width:auto;border-radius:99px;background:var(--card)"><option value="">Bütün kategoriler</option>${db.categories.slice().sort((a, b) => a.sort - b.sort).map((c) => `<option value="${c.id}" ${pFilter.cat === c.id ? "selected" : ""}>${esc(c.name_tr)}</option>`).join("")}</select>
         <div class="chips">${[["active", "Satışta"], ["sold", "Satıldı"], ["hidden", "Gizli"], ["all", "Tümü"]].map(([k, l]) => `<button class="chip" type="button" data-st="${k}" aria-pressed="${pFilter.st === k}">${l}<b>${cnt(k)}</b></button>`).join("")}</div>
       </div>
       <div id="plist"></div>`;
@@ -669,13 +669,13 @@
         <label class="field"><span>Ürün adı *</span><input class="input" name="title_tr" value="${esc(p ? p.title_tr : "")}" required /></label>
         <label class="field"><span>İngilizce adı</span><input class="input" name="title_en" value="${esc(p ? p.title_en || "" : "")}" placeholder="Sitenin İngilizce görünümünde" /></label>
         <div class="row">
-          <label class="field"><span>Salon *</span><select class="input" name="category_id">${cats.map((c) => `<option value="${c.id}" ${(p ? p.category_id : pFilter.cat || cats[0].id) === c.id ? "selected" : ""}>${esc(c.name_tr)}</option>`).join("")}</select></label>
+          <label class="field"><span>Kategori *</span><select class="input" name="category_id">${cats.map((c) => `<option value="${c.id}" ${(p ? p.category_id : pFilter.cat || cats[0].id) === c.id ? "selected" : ""}>${esc(c.name_tr)}</option>`).join("")}</select></label>
           <label class="field"><span>Fiyat (TL) *</span><input class="input" name="price" inputmode="decimal" value="${p ? Math.round(p.price) : ""}" required /></label>
         </div>
         <div class="field"><span>Durum</span>${seg("status", PSTAT, p ? p.status : "active")}<small>Satıldı: sitede kırmızı noktayla görünür · Gizli: sitede görünmez</small></div>
         <label class="field"><span>Açıklama</span><textarea class="input" name="description_tr" placeholder="Kumaş, ölçü, bakım…">${esc(p ? p.description_tr || "" : "")}</textarea></label>
         <div class="row">
-          <label class="field"><span>Eser no</span><input class="input" name="no" inputmode="numeric" value="${p ? p.no : nextNo}" /></label>
+          <label class="field"><span>Ürün no</span><input class="input" name="no" inputmode="numeric" value="${p ? p.no : nextNo}" /></label>
           <label class="field"><span>Shopier bağlantısı</span><input class="input" name="shopier_url" value="${esc(p ? p.shopier_url || "" : "")}" placeholder="https://www.shopier.com/duqhann/…" /></label>
         </div>
       </form>`,
@@ -719,6 +719,73 @@
       const used = db.order_items.some((x) => x.product_id === p.id);
       if (!confirm(used ? "Bu ürün geçmiş siparişlerde var. Silmek yerine “Gizli” yapmanızı öneririz. Yine de silinsin mi?" : `“${p.title_tr}” silinsin mi? Bu geri alınamaz.`)) return;
       await busy(del, () => drop("products", p.id)); toast("Ürün silindi"); refresh(); go("#/urunler");
+    };
+  }
+
+  // ---------- kategoriler ----------
+  // el baskı boyalarından önerilen renkler (renk yalnızca sitedeki kategori panosunda kullanılır)
+  const SWATCH = ["#3E3A72", "#A6485C", "#BE8A2F", "#8C76B3", "#6B7A4A", "#6B2D5B", "#9A5B3B", "#2F5D62", "#B5653A", "#5C2B52", "#7A6A3A", "#44546A"];
+  const slug = (s) => s.toLocaleLowerCase("tr").replace(/[çğıöşü]/g, (c) => ({ ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u" })[c]).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30) || "kategori";
+  const darker = (hex) => { const n = parseInt(hex.slice(1), 16), k = 0.8; const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v * k).toString(16).padStart(2, "0")); return "#" + c.join(""); };
+  function categorySheet(editId) {
+    const cats = db.categories.slice().sort((a, b) => a.sort - b.sort);
+    const count = (id) => db.products.filter((p) => p.category_id === id).length;
+    const ed = editId ? byId("categories", editId) : null;
+    const color = ed ? ed.color : SWATCH.find((c) => !cats.some((x) => x.color.toLowerCase() === c.toLowerCase())) || SWATCH[0];
+    const sheet = openSheet("Kategoriler", `
+      <p class="muted" style="margin:-4px 0 14px">Sitedeki kategoriler bu sırayla görünür. Ürünü olmayan kategori, ilk ürünü eklenene kadar sitede gizli kalır.</p>
+      <div class="box" style="padding:4px 14px"><ul class="lines">${cats.map((c, i) => `<li>
+        <span style="width:14px;height:42px;border-radius:4px;background:${esc(c.color)};flex:none"></span>
+        <span class="t"><b>${esc(c.name_tr)}</b><small>${esc(c.name_en || "")} · ${count(c.id)} ürün</small></span>
+        <button class="icon-btn" type="button" data-up="${i}" aria-label="Yukarı taşı" ${i ? "" : "disabled"}>↑</button>
+        <button class="icon-btn" type="button" data-down="${i}" aria-label="Aşağı taşı" ${i < cats.length - 1 ? "" : "disabled"}>↓</button>
+        <button class="btn small" type="button" data-edit="${c.id}">Düzenle</button></li>`).join("")}</ul></div>
+      <form id="kf" class="sec" style="margin-top:20px" autocomplete="off">
+        <div class="eyebrow">${ed ? "Kategoriyi düzenle" : "Yeni kategori"}</div>
+        <div class="row"><label class="field"><span>Ad *</span><input class="input" name="name_tr" value="${esc(ed ? ed.name_tr : "")}" placeholder="Örn. Yastık kılıfı" /></label>
+          <label class="field"><span>İngilizce adı</span><input class="input" name="name_en" value="${esc(ed ? ed.name_en || "" : "")}" placeholder="Örn. Cushion covers" /></label></div>
+        <div class="field"><span>Renk</span><small>Yalnızca sitedeki kategori panosunun üst şeridinde görünür.</small>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px">${SWATCH.map((c) => `<button type="button" data-color="${c}" aria-label="${c}" style="width:30px;height:30px;border-radius:50%;background:${c};border:2px solid ${c.toLowerCase() === color.toLowerCase() ? "var(--ink)" : "transparent"};outline:2px solid var(--card)"></button>`).join("")}
+            <input type="color" name="color" value="${esc(color)}" aria-label="Başka bir renk" style="width:38px;height:32px;border:0;background:none;padding:0" /></div></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn primary" type="submit">${ed ? "Değişiklikleri kaydet" : `${ICON.plus} Kategoriyi ekle`}</button>
+          ${ed ? `<button class="btn ghost" type="button" id="kCancel">Vazgeç</button><span style="flex:1"></span><button class="btn danger" type="button" id="kDel">Kategoriyi sil</button>` : ""}
+        </div>
+      </form>`);
+    const f = sheet.querySelector("#kf");
+    sheet.addEventListener("click", async (e) => {
+      const sw = e.target.closest("[data-color]");
+      if (sw) { f.color.value = sw.dataset.color; sheet.querySelectorAll("[data-color]").forEach((b) => (b.style.borderColor = b === sw ? "var(--ink)" : "transparent")); return; }
+      const edB = e.target.closest("[data-edit]"); if (edB) return categorySheet(edB.dataset.edit);
+      const up = e.target.closest("[data-up]"), dn = e.target.closest("[data-down]");
+      if (up || dn) {
+        const i = +(up || dn).dataset[up ? "up" : "down"], j = up ? i - 1 : i + 1;
+        const order = cats.slice(); [order[i], order[j]] = [order[j], order[i]];
+        await busy(null, async () => { for (let k = 0; k < order.length; k++) if (order[k].sort !== k) await patch("categories", order[k].id, { sort: k }); });
+        return categorySheet(editId);
+      }
+    });
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      const name = f.name_tr.value.trim(); if (!name) { toast("Kategori adını girin"); return f.name_tr.focus(); }
+      const c = f.color.value || SWATCH[0];
+      const row = { name_tr: name, name_en: f.name_en.value.trim() || name, color: c, ink: darker(c) };
+      await busy(f.querySelector("button[type=submit]"), async () => {
+        if (ed) await patch("categories", ed.id, row);
+        else {
+          let id = slug(name), k = 2; while (byId("categories", id)) id = slug(name) + "-" + k++;
+          await put("categories", { id, ...row, sort: cats.reduce((a, x) => Math.max(a, +x.sort || 0), -1) + 1 });
+        }
+      });
+      toast(ed ? "Kategori güncellendi" : `“${name}” eklendi — ürün eklerken seçebilirsiniz`); refresh(); categorySheet();
+    };
+    const cancel = sheet.querySelector("#kCancel"); if (cancel) cancel.onclick = () => categorySheet();
+    const del = sheet.querySelector("#kDel");
+    if (del) del.onclick = async () => {
+      const n = count(ed.id);
+      if (n) return toast(`Bu kategoride ${n} ürün var. Önce ürünleri başka bir kategoriye taşıyın.`);
+      if (!confirm(`“${ed.name_tr}” kategorisi silinsin mi?`)) return;
+      await busy(del, () => drop("categories", ed.id)); toast("Kategori silindi"); refresh(); categorySheet();
     };
   }
 

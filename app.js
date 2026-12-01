@@ -5,25 +5,25 @@
   // ---------- Dil ----------
   const I18N = {
     tr: {
-      "nav.exhibit": "Sergi", "nav.shop": "Koleksiyon", "nav.story": "Hikâye",
-      "mode.sergi": "Sergi", "mode.ip": "İp", "mode.liste": "Liste",
-      "sergi.walking": "Şu an gezdiğiniz salon", "sergi.enter": "Koleksiyonu listele",
-      "sergi.hint": "Kaydır ya da sürükle, salonda yürü · Yakından bakmak için esere tıkla", "sergi.hintTouch": "Kaydırarak salonda yürü · Yakından bakmak için esere dokun", "theme.night": "Gece modu", "theme.day": "Gündüz modu",
-      "menu.open": "Menüyü aç", "menu.close": "Menüyü kapat", "menu.rooms": "Salonlar", "menu.help": "Yardım", "menu.view": "Görünüm",
-      "menu.browse": "Gez", "menu.browseIntro": "Parçaları nasıl gezmek istersiniz?", "menu.brand": "duqhann",
-      "view.sergiD": "Yuvarlak koridorda yürüyerek", "view.ipD": "İpe asılı kumaşlar arasında", "view.listeD": "Bütün parçalar bir arada",
+      "nav.exhibit": "Vitrin", "nav.shop": "Koleksiyon", "nav.story": "Hikâye",
+      "mode.sergi": "Vitrin", "mode.ip": "İp", "mode.liste": "Liste",
+      "sergi.walking": "Şu an baktığınız kategori", "sergi.enter": "Koleksiyonu listele",
+      "sergi.hint": "Kaydır ya da sürükle, vitrinde gezin · Yakından bakmak için ürüne tıkla", "sergi.hintTouch": "Kaydırarak vitrinde gezin · Yakından bakmak için ürüne dokun", "theme.night": "Gece modu", "theme.day": "Gündüz modu",
+      "menu.open": "Menüyü aç", "menu.close": "Menüyü kapat", "menu.rooms": "Kategoriler", "menu.help": "Yardım", "menu.view": "Görünüm",
+      "menu.browse": "Alışveriş", "menu.browseIntro": "Ürünleri nasıl görmek istersiniz?", "menu.brand": "duqhann",
+      "view.sergiD": "Yuvarlak vitrinde, tek tek", "view.ipD": "İpe asılı kumaşlar arasında", "view.listeD": "Bütün parçalar bir arada",
       "brand.storyD": "Kalıptan kumaşa, her parçanın yolu", "brand.igD": "@duqhann · yeni parçalar ve videolar", "brand.shopier": "Shopier mağazası", "brand.shopierD": "Parçaları Shopier'den de alabilirsiniz",
       "menu.helpIntro": "Sorularınız için Instagram'dan bize yazın.", "menu.nightOn": "Gece modu · açık", "menu.nightOff": "Gece modu · kapalı",
       "help.order": "Sipariş ve teslimat", "help.orderD": "Sipariş vermek, kargo ve teslimat",
       "help.return": "İade ve değişim", "help.returnD": "Bir sorun mu var? Birlikte çözelim",
       "help.piece": "Parçalar hakkında", "help.pieceD": "Ölçü, kumaş, bakım ve renk",
-      "ip.all": "Tüm salonlar", "ip.hint": "Ortadaki parçaya dokun, incele",
+      "ip.all": "Tüm kategoriler", "ip.hint": "Ortadaki parçaya dokun, incele",
       "ip.lead": "El baskı kumaşlar baskıdan sonra güneşte ipe asılarak kurutulur. Biz de onları size öyle gösteriyoruz.",
       "list.hideSold": "Satılanları gizle",
-      "d.shopier": "Shopier'de gör", "d.prev": "Önceki eser", "d.next": "Sonraki eser",
+      "d.shopier": "Shopier'de gör", "d.prev": "Önceki ürün", "d.next": "Sonraki ürün",
       "d.add": "Sepete ekle", "d.added": "Sepette ✓", "d.sold": "Satıldı",
       "d.text": "Tahta kalıplarla, elle basıldı. Kalıbın her inişi biraz farklı olduğundan desen ve renkte küçük farklar görürsünüz. Bu parçadan bir tane daha yok.",
-      "f.no": "Eser no", "f.salon": "Salon", "f.origin": "Menşei", "f.originV": "Hindistan", "f.tech": "Teknik", "f.techV": "El baskı / el işi", "f.state": "Durum", "f.avail": "Satışta", "f.sold": "Satıldı",
+      "f.no": "Ürün no", "f.salon": "Kategori", "f.origin": "Menşei", "f.originV": "Hindistan", "f.tech": "Teknik", "f.techV": "El baskı / el işi", "f.state": "Durum", "f.avail": "Satışta", "f.sold": "Satıldı",
       "cart.title": "Sepetiniz", "cart.total": "Toplam", "cart.checkout": "Shopier'de ödemeye geç", "cart.empty": "Sepetiniz henüz boş.", "cart.remove": "Çıkar",
       "cart.secure": "Ödeme, duqhann'ın Shopier mağazasında güvenle alınır.", "cart.step1": "1 · Her parçayı açıp “Sepete ekle”ye basın", "cart.step2": "2 · Shopier sepetinizden hepsini tek seferde ödeyin",
       "cart.open": "Shopier'de aç", "cart.opened": "Açıldı ✓", "cart.basket": "Shopier sepetine git →", "cart.back": "← Sepete dön",
@@ -31,32 +31,32 @@
       "cart.copy": "Listeyi kopyala", "cart.copied": "Kopyalandı ✓", "cart.msg": "Merhaba, şu parçaları sipariş etmek istiyorum:",
       "story.eyebrow": "Hikâye", "story.title": "Kusursuz değil, benzersiz.",
       "story.p1": "duqhann'daki her parça Hindistan'dan geliyor ve tahta kalıplarla elde basılıyor. Usta kalıbı boyaya batırır, kumaşa bastırır, bir sonrakine geçer. Desenler tekrar eder ama hiçbir zaman birebir aynı olmaz.",
-      "story.p2": "Bu yüzden mağazamızı bir sergi gibi kurduk. Salonlarda yürüyün, beğendiğiniz esere yaklaşın. Satılan parçaların yanında, galerilerdeki gibi küçük kırmızı bir nokta göreceksiniz.",
-      all: "Tümü", introEyebrow: "duqhann · Hindistan'dan el baskı", introTitle: "Kusursuz değil,<br><em>benzersiz.</em>", "cap.open": "Eseri incele", "tip.closer": "Yakından bak", "tip.open": "İncele", "cap.room": "Salon", "cap.enterRoom": "Koleksiyona gir", "intro.start": "Yürümeye başla", "media.film": "Film", "media.image": "Kampanya görseli", "d.dm": "DM ile sipariş", "cap.passing": "Şu an önünden geçtiğiniz eser", "cap.pieces": "eser", "ip.open": "İncele", "list.view": "İncele",
-      introText: "Hindistan'dan, tahta kalıplarla elde basılmış elbiseler ve ev tekstilleri. Her biri tek; her biri bir eser.",
-      introCount: (n, s) => `${n} eser · ${s} satıldı`,
-      outroEyebrow: "Salonun sonu", outroNext: "Sonraki salon", sold: "Satıldı",
+      "story.p2": "Bu yüzden her parçayı baskısı ve dokusu görünecek şekilde, tek tek sunuyoruz. Vitrinde gezinin, beğendiğiniz kumaşa yakından bakın. Satılan parçaların yanında küçük kırmızı bir nokta göreceksiniz.",
+      all: "Tümü", introEyebrow: "duqhann · Hindistan'dan el baskı", introTitle: "Kusursuz değil,<br><em>benzersiz.</em>", "cap.open": "Ürünü incele", "tip.closer": "Yakından bak", "tip.open": "İncele", "cap.room": "Kategori", "cap.enterRoom": "Koleksiyona gir", "intro.start": "Alışverişe başla", "media.film": "Film", "media.image": "Kampanya görseli", "d.dm": "DM ile sipariş", "cap.passing": "Şu an baktığınız ürün", "cap.pieces": "ürün", "ip.open": "İncele", "list.view": "İncele",
+      introText: "Hindistan'dan, tahta kalıplarla elde basılmış elbiseler ve ev tekstilleri. Her biri tek; her biri el emeği.",
+      introCount: (n, s) => `${n} ürün · ${s} satıldı`,
+      outroEyebrow: "Kategorinin sonu", outroNext: "Sonraki kategori", sold: "Satıldı",
     },
     en: {
-      "nav.exhibit": "Exhibition", "nav.shop": "Collection", "nav.story": "Story",
-      "mode.sergi": "Gallery", "mode.ip": "Line", "mode.liste": "List",
-      "sergi.walking": "You are walking through", "sergi.enter": "View as list",
-      "sergi.hint": "Scroll or drag to walk the room · Click a piece to look closer", "sergi.hintTouch": "Swipe to walk round · Tap a piece to look closer", "theme.night": "Night mode", "theme.day": "Day mode",
-      "menu.open": "Open the menu", "menu.close": "Close the menu", "menu.rooms": "Rooms", "menu.help": "Help", "menu.view": "View",
-      "menu.browse": "Browse", "menu.browseIntro": "How would you like to look around?", "menu.brand": "duqhann",
-      "view.sergiD": "Walk the round gallery", "view.ipD": "Among cloths on the line", "view.listeD": "Every piece at a glance",
+      "nav.exhibit": "Showcase", "nav.shop": "Collection", "nav.story": "Story",
+      "mode.sergi": "Showcase", "mode.ip": "Line", "mode.liste": "List",
+      "sergi.walking": "You are browsing", "sergi.enter": "View as list",
+      "sergi.hint": "Scroll or drag to browse the showcase · Click a piece to look closer", "sergi.hintTouch": "Swipe to browse · Tap a piece to look closer", "theme.night": "Night mode", "theme.day": "Day mode",
+      "menu.open": "Open the menu", "menu.close": "Close the menu", "menu.rooms": "Categories", "menu.help": "Help", "menu.view": "View",
+      "menu.browse": "Shop", "menu.browseIntro": "How would you like to see the pieces?", "menu.brand": "duqhann",
+      "view.sergiD": "Piece by piece, in the round showcase", "view.ipD": "Among cloths on the line", "view.listeD": "Every piece at a glance",
       "brand.storyD": "From block to cloth, each piece's journey", "brand.igD": "@duqhann · new pieces and films", "brand.shopier": "Shopier store", "brand.shopierD": "You can also buy the pieces on Shopier",
       "menu.helpIntro": "Write to us on Instagram with any question.", "menu.nightOn": "Night mode · on", "menu.nightOff": "Night mode · off",
       "help.order": "Orders & delivery", "help.orderD": "Ordering, shipping and delivery",
       "help.return": "Returns & exchanges", "help.returnD": "Something wrong? We'll sort it out together",
       "help.piece": "About the pieces", "help.pieceD": "Sizes, fabric, care and colour",
-      "ip.all": "All rooms", "ip.hint": "Tap the middle piece to view",
+      "ip.all": "All categories", "ip.hint": "Tap the middle piece to view",
       "ip.lead": "After printing, block-printed fabric is hung on lines to dry in the sun. So that is how we show it to you.",
       "list.hideSold": "Hide sold pieces",
       "d.shopier": "View on Shopier", "d.prev": "Previous piece", "d.next": "Next piece",
       "d.add": "Add to cart", "d.added": "In cart ✓", "d.sold": "Sold",
       "d.text": "Printed by hand with carved wooden blocks. Every press of the block lands a little differently, so expect small variations in pattern and colour. There is only one of this piece.",
-      "f.no": "Piece no", "f.salon": "Room", "f.origin": "Origin", "f.originV": "India", "f.tech": "Technique", "f.techV": "Hand block print / handmade", "f.state": "Status", "f.avail": "Available", "f.sold": "Sold",
+      "f.no": "Item no", "f.salon": "Category", "f.origin": "Origin", "f.originV": "India", "f.tech": "Technique", "f.techV": "Hand block print / handmade", "f.state": "Status", "f.avail": "Available", "f.sold": "Sold",
       "cart.title": "Your cart", "cart.total": "Total", "cart.checkout": "Pay on Shopier", "cart.empty": "Your cart is empty.", "cart.remove": "Remove",
       "cart.secure": "Payment is taken securely in duqhann's Shopier store.", "cart.step1": "1 · Open each piece and tap “Sepete ekle” (Add to cart)", "cart.step2": "2 · Pay for them all at once in your Shopier cart",
       "cart.open": "Open on Shopier", "cart.opened": "Opened ✓", "cart.basket": "Go to Shopier cart →", "cart.back": "← Back to cart",
@@ -64,11 +64,11 @@
       "cart.copy": "Copy list", "cart.copied": "Copied ✓", "cart.msg": "Hello, I'd like to order these pieces:",
       "story.eyebrow": "Story", "story.title": "Not flawless, one of a kind.",
       "story.p1": "Every piece at duqhann comes from India and is printed by hand with carved wooden blocks. The printer dips the block in dye, presses it onto the cloth, and moves on. The pattern repeats, but never exactly.",
-      "story.p2": "That is why we built our shop like an exhibition. Walk through the rooms and step closer to the pieces you like. Sold pieces get a small red dot, just like in a gallery.",
-      all: "All", introEyebrow: "duqhann · Hand block-printed in India", introTitle: "Not flawless,<br><em>one of a kind.</em>", "cap.open": "View piece", "tip.closer": "Look closer", "tip.open": "View", "cap.room": "Room", "cap.enterRoom": "Enter the collection", "intro.start": "Start walking", "media.film": "Film", "media.image": "Campaign image", "d.dm": "Order via DM", "cap.passing": "You are walking past", "cap.pieces": "pieces", "ip.open": "View", "list.view": "View",
-      introText: "Dresses and home textiles from India, printed by hand with wooden blocks. Each one is unique; each one is a work.",
+      "story.p2": "That is why we show every piece on its own, so you can see the print and the weave. Browse the showcase and take a closer look at the cloth you like. Sold pieces get a small red dot.",
+      all: "All", introEyebrow: "duqhann · Hand block-printed in India", introTitle: "Not flawless,<br><em>one of a kind.</em>", "cap.open": "View piece", "tip.closer": "Look closer", "tip.open": "View", "cap.room": "Category", "cap.enterRoom": "Enter the collection", "intro.start": "Start shopping", "media.film": "Film", "media.image": "Campaign image", "d.dm": "Order via DM", "cap.passing": "You are looking at", "cap.pieces": "pieces", "ip.open": "View", "list.view": "View",
+      introText: "Dresses and home textiles from India, printed by hand with wooden blocks. Each one is unique; each one handmade.",
       introCount: (n, s) => `${n} pieces · ${s} sold`,
-      outroEyebrow: "End of the room", outroNext: "Next room", sold: "Sold",
+      outroEyebrow: "End of the category", outroNext: "Next category", sold: "Sold",
     },
   };
 
@@ -126,7 +126,8 @@
 
   function renderSalons() {
     const el = $("#salons");
-    const all = [{ id: "tumu", n: PRODUCTS.length }, ...CATEGORIES.map((c) => ({ id: c.id, n: PRODUCTS.filter((p) => p.cat === c.id).length }))];
+    // ürünü olmayan (yeni açılmış) kategori, ilk ürünü eklenene kadar sitede görünmez
+    const all = [{ id: "tumu", n: PRODUCTS.length }, ...CATEGORIES.map((c) => ({ id: c.id, n: PRODUCTS.filter((p) => p.cat === c.id).length })).filter((c) => c.n)];
     el.innerHTML = all.map((c) => `<button type="button" data-cat="${c.id}" class="${c.id === state.cat ? "on" : ""}">${catName(c.id)}<sup>${c.n}</sup></button>`).join("");
   }
   $("#salons").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) go({ cat: b.dataset.cat, pid: null }); });
@@ -954,7 +955,7 @@
     $("#dNo").textContent = `No. ${p.no} · ${CATEGORIES.find((c) => c.id === p.cat)[lang]}`;
     $("#dTitle").textContent = name(p);
     $("#dPrice").innerHTML = p.soldOut ? `<span class="dot"></span>${t("sold")}` : fmt(p.price);
-    $("#dText").textContent = t("d.text");
+    $("#dText").textContent = (lang === "tr" && p.desc) ? p.desc : t("d.text");   // panelde açıklama girildiyse o gösterilir
     $("#dFacts").innerHTML = [
       [t("f.no"), p.no], [t("f.salon"), CATEGORIES.find((c) => c.id === p.cat)[lang]],
       [t("f.origin"), t("f.originV")], [t("f.tech"), t("f.techV")], [t("f.state"), p.soldOut ? t("f.sold") : t("f.avail")],
