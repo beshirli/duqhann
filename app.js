@@ -9,6 +9,11 @@
       "mode.sergi": "Sergi", "mode.ip": "İp", "mode.liste": "Liste",
       "sergi.walking": "Şu an gezdiğiniz salon", "sergi.enter": "Koleksiyonu listele",
       "sergi.hint": "Kaydır ya da sürükle, salonda yürü · Yakından bakmak için esere tıkla", "sergi.hintTouch": "Kaydırarak salonda yürü · Yakından bakmak için esere dokun", "theme.night": "Gece modu", "theme.day": "Gündüz modu",
+      "menu.open": "Menüyü aç", "menu.close": "Menüyü kapat", "menu.rooms": "Salonlar", "menu.help": "Yardım", "menu.view": "Görünüm",
+      "menu.helpIntro": "Sorularınız için Instagram'dan bize yazın.", "menu.nightOn": "Gece modu · açık", "menu.nightOff": "Gece modu · kapalı",
+      "help.order": "Sipariş ve teslimat", "help.orderD": "Sipariş vermek, kargo ve teslimat",
+      "help.return": "İade ve değişim", "help.returnD": "Bir sorun mu var? Birlikte çözelim",
+      "help.piece": "Parçalar hakkında", "help.pieceD": "Ölçü, kumaş, bakım ve renk",
       "ip.all": "Tüm salonlar", "ip.hint": "Ortadaki parçaya dokun, incele",
       "ip.lead": "El baskı kumaşlar baskıdan sonra güneşte ipe asılarak kurutulur. Biz de onları size öyle gösteriyoruz.",
       "list.hideSold": "Satılanları gizle",
@@ -34,6 +39,11 @@
       "mode.sergi": "Gallery", "mode.ip": "Line", "mode.liste": "List",
       "sergi.walking": "You are walking through", "sergi.enter": "View as list",
       "sergi.hint": "Scroll or drag to walk the room · Click a piece to look closer", "sergi.hintTouch": "Swipe to walk round · Tap a piece to look closer", "theme.night": "Night mode", "theme.day": "Day mode",
+      "menu.open": "Open the menu", "menu.close": "Close the menu", "menu.rooms": "Rooms", "menu.help": "Help", "menu.view": "View",
+      "menu.helpIntro": "Write to us on Instagram with any question.", "menu.nightOn": "Night mode · on", "menu.nightOff": "Night mode · off",
+      "help.order": "Orders & delivery", "help.orderD": "Ordering, shipping and delivery",
+      "help.return": "Returns & exchanges", "help.returnD": "Something wrong? We'll sort it out together",
+      "help.piece": "About the pieces", "help.pieceD": "Sizes, fabric, care and colour",
       "ip.all": "All rooms", "ip.hint": "Tap the middle piece to view",
       "ip.lead": "After printing, block-printed fabric is hung on lines to dry in the sun. So that is how we show it to you.",
       "list.hideSold": "Hide sold pieces",
@@ -1019,7 +1029,7 @@
   function openCart() { renderCart(); $("#cart").hidden = false; $("#scrim").hidden = false; }
   function closeCart() { $("#cart").hidden = true; $("#scrim").hidden = true; }
   $("#cartBtn").onclick = openCart;
-  $("#scrim").onclick = closeCart;
+  $("#scrim").onclick = () => { closeCart(); if (typeof closeMenu === "function") closeMenu(); };
   document.querySelector("[data-close-cart]").onclick = closeCart;
   $("#cartItems").addEventListener("click", (e) => {
     const b = e.target.closest("[data-rm]");
@@ -1084,6 +1094,7 @@
     document.title = lang === "tr" ? "duqhann — Kusursuz değil, benzersiz" : "duqhann — Not flawless, one of a kind";
     lastView = ""; render(); renderCart();
     setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+    renderMenu();
   }
   document.querySelectorAll("[data-lang]").forEach((b) => b.onclick = () => { lang = b.dataset.lang; store.set("dq.lang", lang); applyLang(); });
 
@@ -1096,7 +1107,53 @@
     const mc = document.querySelector('meta[name="theme-color"]'); if (mc) mc.content = dark ? "#1B1714" : "#F3EADB";
     Gallery.applyTheme();
   }
-  $("#themeBtn").onclick = () => { const th = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; store.set("dq.theme", th); setTheme(th); };
+  const toggleTheme = () => { const th = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; store.set("dq.theme", th); setTheme(th); };
+  $("#themeBtn").onclick = toggleTheme;
+
+  // ---------- Menü: bilgisayarda yandan, telefonda tam ekran (Shutabug'daki gibi) ----------
+  const DM = "https://ig.me/m/duqhann";
+  function renderMenu() {
+    const cur = (m) => (state.mode === m && !document.querySelector("#story:not([hidden])") ? ' aria-current="page"' : "");
+    $("#menuMain").innerHTML =
+      `<a href="#/sergi/${state.cat}" data-menu-go="sergi"${cur("sergi")}>${t("nav.exhibit")}</a>` +
+      `<a href="#/liste/${state.cat}" data-menu-go="liste"${cur("liste")}>${t("nav.shop")}</a>` +
+      `<button type="button" data-menu-story>${t("nav.story")}</button>`;
+    const rooms = [{ id: "tumu", n: PRODUCTS.length }, ...CATEGORIES.map((c) => ({ id: c.id, n: itemsFor(c.id).length }))].filter((r) => r.n);
+    $("#menuRooms").innerHTML = rooms.map((r) =>
+      `<li><a href="#/${state.mode}/${r.id}" data-menu-room="${r.id}"${state.cat === r.id ? ' aria-current="true"' : ""}><span>${catName(r.id)}</span><span class="mono">${r.n}</span></a></li>`).join("");
+    $("#menuHelp").innerHTML = [["help.order", "help.orderD"], ["help.return", "help.returnD"], ["help.piece", "help.pieceD"]].map(([a, b]) =>
+      `<li><a href="${DM}" target="_blank" rel="noopener"><b>${t(a)}</b><span>${t(b)}</span></a></li>`).join("");
+    const dark = document.documentElement.dataset.theme === "dark";
+    const mt = $("#menuTheme"); mt.textContent = dark ? t("menu.nightOn") : t("menu.nightOff"); mt.setAttribute("aria-pressed", String(dark));
+    const mb = $("#menuBtn"); mb.setAttribute("aria-label", t("menu.open")); mb.title = t("menu.open");
+    document.querySelector("[data-close-menu]").setAttribute("aria-label", t("menu.close"));
+  }
+  let menuReturn = null;
+  function openMenu() {
+    renderMenu(); closeCart();
+    $("#menu").hidden = false; $("#scrim").hidden = false; $("#menuBtn").setAttribute("aria-expanded", "true");
+    document.body.classList.add("menu-open");
+    menuReturn = document.activeElement; setTimeout(() => document.querySelector("[data-close-menu]").focus(), 0);
+  }
+  function closeMenu() {
+    if ($("#menu").hidden) return;
+    $("#menu").hidden = true; $("#scrim").hidden = true; $("#menuBtn").setAttribute("aria-expanded", "false");
+    document.body.classList.remove("menu-open");
+    if (menuReturn && menuReturn.focus) menuReturn.focus();
+  }
+  $("#menuBtn").onclick = () => ($("#menu").hidden ? openMenu() : closeMenu());
+  document.querySelector("[data-close-menu]").onclick = closeMenu;
+  $("#menuTheme").onclick = () => { toggleTheme(); renderMenu(); };
+  $("#menu").addEventListener("click", (e) => {
+    const g = e.target.closest("[data-menu-go]"), r = e.target.closest("[data-menu-room]"), st = e.target.closest("[data-menu-story]"), b = e.target.closest(".menu-head .brand");
+    if (g) { e.preventDefault(); closeMenu(); go({ mode: g.dataset.menuGo, pid: null }); }
+    else if (r) { e.preventDefault(); closeMenu(); go({ cat: r.dataset.menuRoom, pid: null }); }
+    else if (st) { closeMenu(); $("#storyBtn").click(); }
+    else if (b) { closeMenu(); }
+    else if (e.target.closest(".menu-help a, .menu-social a")) closeMenu();
+  });
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#menu").hidden) { e.stopPropagation(); closeMenu(); } }, true);
+  addEventListener("hashchange", () => { if (!$("#menu").hidden) renderMenu(); });
 
   // ---------- İmleç etiketi: normal imleç + yalnızca ürün üstünde küçük bir etiket ----------
   const Cursor = (() => {

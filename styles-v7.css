@@ -60,3 +60,59 @@
 /* Hikâye penceresi: metin sabit koyu renkteydi, gecede okunmuyordu */
 :root[data-theme="dark"] .story p { color: #D9CDB9; }
 :root[data-theme="dark"] .story-links a { color: var(--ink); }
+
+/* =========================================================
+   Menü — bilgisayarda sağdan açılan panel, telefonda tam ekran
+   ========================================================= */
+.menubtn { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; color: var(--ink); }
+.menubtn svg { width: 22px; height: 22px; }
+@media (hover: hover) { .menubtn:hover { background: var(--brand-tint); } }
+
+.menu {
+  position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 100%); z-index: 62;
+  background: var(--bg); color: var(--ink); overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; animation: slide .3s;
+  box-shadow: -20px 0 50px -30px rgba(30, 22, 12, .45);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.menu[hidden] { display: none; }
+.menu-head { position: relative; display: flex; align-items: center; height: var(--top); padding: 0 22px; border-bottom: 1px solid var(--line); flex: none; }
+.menu-head .close { top: 50%; right: 14px; transform: translateY(-50%); }
+
+.menu-main { display: flex; flex-direction: column; padding: 18px 22px 10px; }
+.menu-main a, .menu-main button {
+  font-family: var(--serif); font-size: 44px; line-height: 1.12; text-align: left; text-decoration: none; color: var(--ink);
+  padding: 2px 0; width: max-content;
+}
+.menu-main [aria-current] { color: var(--brand); }
+@media (hover: hover) { .menu-main a:hover, .menu-main button:hover { color: var(--brand); } }
+
+.menu-sec { padding: 18px 22px 4px; border-top: 1px solid var(--line); margin-top: 10px; }
+.menu-sec .eyebrow { margin-bottom: 10px; }
+.menu-rooms, .menu-help { list-style: none; margin: 0; padding: 0; }
+.menu-rooms a { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 0; text-decoration: none; color: var(--ink); font-size: 15px; }
+.menu-rooms a .mono { font-size: 11px; color: var(--ink-soft); }
+.menu-rooms a[aria-current] span:first-child { color: var(--brand); font-weight: 600; }
+.menu-help-intro { margin: 0 0 6px; font-size: 13px; color: var(--ink-soft); }
+.menu-help a { display: block; padding: 9px 0; text-decoration: none; color: var(--ink); border-bottom: 1px solid var(--line); }
+.menu-help li:last-child a { border-bottom: 0; }
+.menu-help b { display: block; font-weight: 600; font-size: 14px; }
+.menu-help span { display: block; font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
+@media (hover: hover) { .menu-rooms a:hover span:first-child, .menu-help a:hover b { color: var(--brand); } }
+
+.menu-foot { margin-top: auto; padding: 18px 22px 22px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.menu-theme { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink); border: 1px solid var(--line); border-radius: 99px; padding: 8px 12px; }
+.menu-theme[aria-pressed="true"] { border-color: var(--brand); color: var(--brand); }
+.menu-social { display: flex; gap: 10px; margin-left: auto; }
+.menu-social .icon-link { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--brand); color: var(--brand); }
+.menu-social .icon-link svg { width: 19px; height: 19px; }
+@media (hover: hover) { .menu-social .icon-link:hover { background: var(--brand); color: #f6ecf3; } }
+:root[data-theme="dark"] .menu { box-shadow: -20px 0 50px -30px rgba(0, 0, 0, .8); }
+
+/* Telefon: üst çubukta yalnızca logo, sepet ve menü; sayfalar, gece modu ve dil menüde */
+@media (max-width: 760px) {
+  .topbar .mainnav, .topbar #themeBtn, .topbar .tools > .lang { display: none; }
+  .menu { width: 100%; box-shadow: none; }
+  .menu-main a, .menu-main button { font-size: 40px; }
+}
+body.menu-open { overflow: hidden; }
