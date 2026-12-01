@@ -1291,6 +1291,15 @@
     pr.addEventListener("click", () => pr.classList.add("lift"));
   })();
 
+  // logo: ana sayfayı açılış animasyonuyla baştan açar (mühür baskısı + vitrine giriş). Sepet ve tema korunur.
+  document.querySelectorAll(".brand").forEach((a) => a.addEventListener("click", (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;          // yeni sekmede açma vb. olduğu gibi kalsın
+    e.preventDefault();
+    try { sessionStorage.removeItem("dq.press"); } catch {}
+    history.replaceState(null, "", location.pathname + location.search + "#/sergi/tumu");
+    location.reload();
+  }));
+
   addEventListener("hashchange", render);
   if (!location.hash) history.replaceState(null, "", "#/sergi/tumu");
   applyLang();
